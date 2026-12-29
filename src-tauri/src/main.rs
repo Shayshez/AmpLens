@@ -260,6 +260,8 @@ fn main() {
                 db: db::Catalogs::load(cfg.as_deref()),
                 cache: Mutex::new(std::collections::HashMap::new()),
                 nam: Mutex::new(nam::NamLib::default()),
+                learned: Mutex::new(engine::load_learned(cfg.as_deref())),
+                config: cfg.clone(),
             });
             app.manage(shared.clone());
             rescan_nam_in_background(handle.clone(), shared.clone());

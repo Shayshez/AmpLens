@@ -113,7 +113,7 @@ Example query for the FM9 (device ID `0x12`), Amp 1 (block `0x3A` = 58), paramet
 F0 00 01 74 12 01 10 00 3A 00 0A 00 <checksum> F7
 ```
 
-The reply carries the block and parameter numbers, a 32-bit float value, and the display text packed into 7-bit bytes. For list parameters the text is the index into the unit's list of model names. The protocol code is in [`crates/fractal-sysex`](crates/fractal-sysex), with tests built from real FM9 messages.
+The reply carries the block and parameter numbers, a 32-bit float value, and the display text packed into 7-bit bytes. For list parameters the text is the index into the unit's list of model names. That list's order differs between units and firmware versions, so AmpLens uses its bundled FM9 list only when the unit's list has the same length on an FM9. Otherwise it learns the names from the unit: the editor's *Refresh after New Firmware* sends every name in order (`0x01 0x1F`), and each time the editor reads a block, the unit sends that model's name and value (`0x01 0x1A`). Learned lists are saved in the app data folder. The protocol code is in [`crates/fractal-sysex`](crates/fractal-sysex), with tests built from real FM9 messages.
 
 ### fractal-probe: see what the unit sends
 

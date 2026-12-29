@@ -9,6 +9,7 @@
 - **Reorder the block types.** Drag a group in the button row (amps, NAM, drives, cabs) onto another to change the order of the buttons and the cards. NAM comes right after the amps by default.
 
 ### Fixed
+- **Wrong model names on the Axe-Fx III** (and any unit or firmware whose model list differs from the FM9's). The unit sends a model as its position in its own list, and AmpLens turned that into a name using the FM9's list. Now the bundled list is used only when it matches the unit's, and otherwise AmpLens learns the names from the unit itself: from the editor's *Refresh after New Firmware* (every name at once), or one at a time whenever the editor reads a block. Until a name is learned, the card says so instead of showing a wrong one.
 - **Unsaved scene edits could be lost.** A model query that arrived right after a scene change could undo scene edits you hadn't saved (when Scene Revert is off). AmpLens now remembers each channel's model and only asks about a channel it hasn't seen yet in the preset. A new setting, *Read on scene / channel changes*, turns even that off. See the Scene Revert section in the README.
 - One model read on connect instead of two (fewer short audio glitches).
 

@@ -7,7 +7,8 @@ use midir::{Ignore, MidiInput, MidiOutput};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -121,6 +122,123 @@ pub struct Shared {
     pub cache: Mutex<HashMap<String, Slot>>,
     /// .nam files found in the NAM folders, by capture name.
     pub nam: Mutex<crate::nam::NamLib>,
+    /// Model name lists learned from the unit itself, by "device|kind" (see resolve_list).
+    pub learned: Mutex<HashMap<String, Learned>>,
+    /// Where learned lists are saved.
+    pub config: Option<PathBuf>,
+}
+
+/// A model list as the unit itself reports it. The unit sends a list parameter as its
+/// position in the list, and the order differs between units and firmware versions, so
+/// the bundled FM9 list is only trusted when it's really the FM9's list.
+#[derive(Clone, Default, Serialize, Deserialize, Debug)]
+pub struct Learned {
+    /// Number of entries, worked out from index / value (value = index / (count - 1)).
+    pub count: usize,
+    pub names: BTreeMap<usize, String>,
+    /// While the editor refreshes its Block Definitions: the next index and when it last grew.
+    #[serde(skip)]
+    pub next: usize,
+    #[serde(skip)]
+    pub last: Option<Instant>,
+}
+
+const LEARNED_FILE: &str = "learned-lists.json";
+
+pub fn load_learned(config: Option<&std::path::Path>) -> HashMap<String, Learned> {
+    config
+        .and_then(|d| std::fs::read_to_string(d.join(LEARNED_FILE)).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+fn save_learned(shared: &Shared, map: &HashMap<String, Learned>) {
+    if let Some(d) = &shared.config {
+        let _ = std::fs::create_dir_all(d);
+        if let Ok(t) = serde_json::to_string(map) {
+            let _ = std::fs::write(d.join(LEARNED_FILE), t);
+        }
+    }
+}
+
+fn device_name(shared: &Shared) -> String {
+    shared.state.lock().unwrap().device.clone().unwrap_or_default()
+}
+
+/// Name for a list parameter (amp, drive or DynaCab type), using what the unit has told
+/// us about its own list, and the bundled list only when it matches. Returns the index
+/// and the name; an empty name means "not known yet".
+fn resolve_list(shared: &Shared, device: &str, kind: &str, pd: &fx::ParamDisplay, bundled: &[String]) -> (Option<usize>, String) {
+    let text = pd.text.trim().to_string();
+    let mut map = shared.learned.lock().unwrap();
+    let entry = map.entry(format!("{device}|{kind}")).or_default();
+    let mut changed = false;
+    let num = text.parse::<usize>().ok();
+    // The list's size, from a numeric reply: value = index / (count - 1).
+    if let (Some(i), Some(v)) = (num, pd.value) {
+        if i > 0 && v > 0.0 && v <= 1.0 {
+            let n = (i as f32 / v).round() as usize + 1;
+            if n > i && entry.count != n {
+                entry.count = n;
+                changed = true;
+            }
+        }
+    }
+    let result = if let Some(i) = num {
+        if let Some(n) = entry.names.get(&i) {
+            (Some(i), n.clone())
+        } else if device == "FM9" && (entry.count == 0 || entry.count == bundled.len()) {
+            (Some(i), bundled.get(i).cloned().unwrap_or_default())
+        } else {
+            (Some(i), String::new())
+        }
+    } else if text.is_empty() {
+        (None, String::new())
+    } else {
+        // A name (from the editor reading the block): remember which index it is.
+        let i = match (entry.count, pd.value) {
+            (n, Some(v)) if n > 1 => Some((v * (n - 1) as f32).round() as usize),
+            _ => None,
+        };
+        if let Some(i) = i {
+            if entry.names.get(&i) != Some(&text) {
+                entry.names.insert(i, text.clone());
+                changed = true;
+            }
+        }
+        (i, text)
+    };
+    if changed {
+        save_learned(shared, &map);
+    }
+    result
+}
+
+/// The editor refreshing its Block Definitions sends every list, one name per message,
+/// in order. Learn the amp, drive and DynaCab lists from the first block of each kind.
+fn learn_block_string(shared: &Shared, block: u16, param: u16, text: &str) {
+    let kind = if block == fx::AMP_BLOCKS[0] && param == fx::PARAM_AMP_TYPE {
+        "amp"
+    } else if block == fx::DRIVE_BLOCKS[0] && param == fx::PARAM_DRIVE_TYPE {
+        "drive"
+    } else if block == fx::CAB_BLOCKS[0] && param == fx::PARAM_CAB_DYNA[0] {
+        "cab"
+    } else {
+        return;
+    };
+    let device = device_name(shared);
+    let mut map = shared.learned.lock().unwrap();
+    let entry = map.entry(format!("{device}|{kind}")).or_default();
+    // A pause of more than 2 s means a new refresh: start the list over.
+    if entry.last.is_none_or(|t| t.elapsed() > Duration::from_secs(2)) {
+        entry.next = 0;
+        entry.names.clear();
+    }
+    entry.names.insert(entry.next, text.trim().to_string());
+    entry.next += 1;
+    entry.count = entry.count.max(entry.next);
+    entry.last = Some(Instant::now());
+    save_learned(shared, &map);
 }
 
 /// Card info for a NAM capture name: the library entry, if the name is in a NAM folder.
@@ -501,7 +619,8 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                         return need;
                     }
                     let cat = db.get(kind);
-                    let (index, model) = resolve(&pd, &cat.types);
+                    let device = device_name(shared);
+                    let (index, model) = resolve_list(shared, &device, kind.as_str(), &pd, &cat.types);
                     let info = cat.lookup(&model);
                     publish(app, shared, |st| {
                         if let Some(slot) = st.slots.iter_mut().find(|s| s.block == pd.block) {
@@ -509,7 +628,12 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                             if !model.is_empty() {
                                 slot.model = model;
                                 slot.info = info;
-                            } else if index.is_none() {
+                            } else if let Some(i) = index {
+                                // The unit's list differs from the bundled one and this entry
+                                // hasn't been learned yet (see resolve_list).
+                                slot.model = format!("Type #{i}");
+                                slot.info = None;
+                            } else {
                                 slot.model = format!("Unknown model (value {})", pd.raw);
                                 slot.info = None;
                             }
@@ -520,6 +644,10 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                 }
                 Kind::Cab => {
                     let modes = ["LEGACY".to_string(), "DYNA-CAB".to_string()];
+                    let device = device_name(shared);
+                    let dyna = fx::PARAM_CAB_DYNA
+                        .contains(&pd.param)
+                        .then(|| resolve_list(shared, &device, "cab", &pd, &db.cabs.types));
                     publish(app, shared, |st| {
                         let Some(slot) = st.slots.iter_mut().find(|s| s.block == pd.block) else { return };
                         if slot.parts.len() < 2 {
@@ -531,10 +659,13 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                                 slot.mode = m;
                             }
                         } else if let Some(i) = fx::PARAM_CAB_DYNA.iter().position(|p| *p == pd.param) {
-                            let (_, name) = resolve(&pd, &db.cabs.types);
+                            let (index, name) = dyna.clone().unwrap_or_default();
                             if !name.is_empty() {
                                 slot.parts[i].info = db.cabs.lookup(&name);
                                 slot.parts[i].model = name;
+                            } else if let Some(n) = index {
+                                slot.parts[i].info = None;
+                                slot.parts[i].model = format!("Type #{n}");
                             }
                         } else if let Some(i) = fx::PARAM_CAB_MIC.iter().position(|p| *p == pd.param) {
                             let (_, mic) = resolve(&pd, &db.mics);
@@ -546,6 +677,7 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                 }
             }
         }
+        fx::Message::BlockString { block, param, text } => learn_block_string(shared, block, param, &text),
         fx::Message::StatusDump(list) => {
             // Only publish (and redraw) when something actually changed.
             let read_on_channel = shared.settings.lock().unwrap().read_on_channel;
@@ -637,5 +769,57 @@ mod tests {
         assert_eq!(resolve(&pd, &list), (Some(2), "C".into()));
         let pd = fx::ParamDisplay { block: 118, param: 0, value: Some(0.5), raw: 0.5f32.to_bits(), text: String::new() };
         assert_eq!(resolve(&pd, &list), (Some(1), "B".into()));
+    }
+
+    fn test_shared(device: &str) -> Shared {
+        let st = AppState { device: Some(device.into()), ..Default::default() };
+        Shared {
+            refresh: AtomicBool::new(false),
+            settings: Mutex::new(Settings::default()),
+            state: Mutex::new(st),
+            db: Catalogs::load(None),
+            cache: Mutex::new(HashMap::new()),
+            nam: Mutex::new(Default::default()),
+            learned: Mutex::new(HashMap::new()),
+            config: None,
+        }
+    }
+
+    fn pd(text: &str, index: usize, count: usize) -> fx::ParamDisplay {
+        let v = index as f32 / (count - 1) as f32;
+        fx::ParamDisplay { block: 58, param: 10, value: Some(v), raw: v.to_bits(), text: text.into() }
+    }
+
+    #[test]
+    fn fm9_uses_the_bundled_list() {
+        let sh = test_shared("FM9");
+        let types = sh.db.amps.types.clone();
+        assert_eq!(resolve_list(&sh, "FM9", "amp", &pd("331", 331, types.len()), &types), (Some(331), types[331].clone()));
+    }
+
+    #[test]
+    fn other_lists_are_never_guessed_from_the_fm9_list() {
+        // Axe-Fx III on a beta firmware: a longer list in another order.
+        let sh = test_shared("Axe-Fx III");
+        let types = sh.db.amps.types.clone();
+        let (i, name) = resolve_list(&sh, "Axe-Fx III", "amp", &pd("9", 9, 350), &types);
+        assert_eq!((i, name.as_str()), (Some(9), "")); // unknown, not "Brit JM45"
+        // The editor reads the block and the unit sends the name: learned.
+        resolve_list(&sh, "Axe-Fx III", "amp", &pd("Revv Gen Purple 1", 9, 350), &types);
+        assert_eq!(resolve_list(&sh, "Axe-Fx III", "amp", &pd("9", 9, 350), &types).1, "Revv Gen Purple 1");
+        // An FM9 on newer firmware with more amps than the bundled list: not guessed either.
+        let sh = test_shared("FM9");
+        assert_eq!(resolve_list(&sh, "FM9", "amp", &pd("9", 9, types.len() + 4), &types).1, "");
+    }
+
+    #[test]
+    fn learns_lists_from_block_definitions() {
+        let sh = test_shared("Axe-Fx III");
+        for name in ["1959SLP Normal", "1959SLP Treble", "Revv Gen Purple 1"] {
+            learn_block_string(&sh, 58, fx::PARAM_AMP_TYPE, name);
+            learn_block_string(&sh, 59, fx::PARAM_AMP_TYPE, name); // other amp blocks repeat the list
+        }
+        let types = sh.db.amps.types.clone();
+        assert_eq!(resolve_list(&sh, "Axe-Fx III", "amp", &pd("2", 2, 3), &types).1, "Revv Gen Purple 1");
     }
 }

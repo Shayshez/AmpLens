@@ -322,8 +322,19 @@ function cardHead(slot, card) {
   card.append(head);
 }
 
+// "Type #12": the unit's model list differs from the bundled one (another unit or
+// firmware) and this entry hasn't been learned yet.
+const isUnlearned = (model) => /^Type #\d+$/.test(model || "");
+const UNLEARNED_HELP = "AmpLens hasn't learned this unit's list yet. Click the block in the editor once, " +
+  "or run \u201cRefresh after New Firmware\u201d in the editor to teach it every name at once.";
+
 function titleBlock(kind, model, info) {
   const box = el("div", "title");
+  if (isUnlearned(model)) {
+    box.append(el("div", "real", `Unknown ${kind} (${model.slice(5)})`));
+    box.append(el("div", "model", UNLEARNED_HELP));
+    return box;
+  }
   if (info) {
     box.append(el("div", "real", info.based_on || model));
     const sub = el("div", "model", model);
@@ -349,6 +360,10 @@ function renderModelCard(slot) {
   if (slot.stale) return staleNote(slot, card);
   if (!slot.model) {
     card.append(el("div", "waiting", "Waiting for the unit..."));
+    return card;
+  }
+  if (isUnlearned(slot.model)) {
+    card.append(titleBlock(kind, slot.model, null));
     return card;
   }
   loadUserPhoto(slot.model);
@@ -416,7 +431,8 @@ function renderCabCard(slot) {
     row.append(photoFrame("cab", p.model, p.info, "thumb"));
     const text = el("div", "cab-text");
     if (parts.length > 1) text.append(el("div", "cab-slot", "Slot " + (i + 1)));
-    text.append(el("div", "real", p.model));
+    text.append(el("div", "real", isUnlearned(p.model) ? `Unknown cab (${p.model.slice(5)})` : p.model));
+    if (isUnlearned(p.model)) text.append(el("div", "cab-desc", UNLEARNED_HELP));
     if (p.info && p.info.based_on) text.append(el("div", "cab-desc", p.info.based_on));
     const media = el("div", "cab-media");
     const spk = packs.cab.speakers[nameKey(p.model)];
