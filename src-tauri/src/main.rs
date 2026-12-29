@@ -3,12 +3,14 @@
 
 mod db;
 mod engine;
+mod nam;
 mod photos;
 
 use engine::{AppState, Settings, Shared};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 fn config_dir(app: &AppHandle) -> Option<PathBuf> {
@@ -48,6 +50,85 @@ fn set_settings(app: AppHandle, shared: State<Arc<Shared>>, settings: Settings) 
     }
     save_settings(&app, &settings);
     *shared.settings.lock().unwrap() = settings;
+}
+
+// ---------- NAM library ----------
+
+#[derive(serde::Serialize)]
+struct NamStatus {
+    folders: Vec<String>,
+    count: usize,
+    settings: Settings,
+}
+
+fn nam_status(shared: &Shared) -> NamStatus {
+    // Lock once: a second lock in the same statement would wait forever for the first.
+    let (folders, count) = {
+        let lib = shared.nam.lock().unwrap();
+        (lib.folders.clone(), lib.count())
+    };
+    let settings = shared.settings.lock().unwrap().clone();
+    NamStatus { folders, count, settings }
+}
+
+/// Scan the NAM folders again (in the background: a large library takes a moment).
+fn rescan_nam_in_background(app: AppHandle, shared: Arc<Shared>) {
+    std::thread::spawn(move || {
+        let folders = shared.settings.lock().unwrap().nam_folders.clone();
+        let lib = nam::scan(&folders);
+        *shared.nam.lock().unwrap() = lib;
+        engine::refresh_nam_info(&app, &shared);
+        let _ = tauri::Emitter::emit(&app, "nam", ());
+    });
+}
+
+#[tauri::command]
+async fn get_nam_status(shared: State<'_, Arc<Shared>>) -> Result<NamStatus, String> {
+    Ok(nam_status(&shared))
+}
+
+#[tauri::command]
+async fn add_nam_folder(app: AppHandle, shared: State<'_, Arc<Shared>>) -> Result<NamStatus, String> {
+    let picked = app.dialog().file().set_title("Choose a folder with .nam captures").blocking_pick_folder();
+    if let Some(p) = picked.and_then(|p| p.into_path().ok()) {
+        let p = p.to_string_lossy().into_owned();
+        let settings = {
+            let mut s = shared.settings.lock().unwrap();
+            if !s.nam_folders.contains(&p) {
+                s.nam_folders.push(p);
+            }
+            s.clone()
+        };
+        save_settings(&app, &settings);
+        rescan_nam_in_background(app.clone(), shared.inner().clone());
+    }
+    Ok(nam_status(&shared))
+}
+
+#[tauri::command]
+fn remove_nam_folder(app: AppHandle, shared: State<Arc<Shared>>, folder: String) -> NamStatus {
+    let settings = {
+        let mut s = shared.settings.lock().unwrap();
+        s.nam_folders.retain(|f| f != &folder);
+        s.clone()
+    };
+    save_settings(&app, &settings);
+    rescan_nam_in_background(app, shared.inner().clone());
+    nam_status(&shared)
+}
+
+#[tauri::command]
+fn rescan_nam(app: AppHandle, shared: State<Arc<Shared>>) {
+    rescan_nam_in_background(app, shared.inner().clone());
+}
+
+/// A photo from a NAM folder, as a data URL (only files inside the NAM folders).
+#[tauri::command]
+fn get_nam_image(shared: State<Arc<Shared>>, path: String) -> Option<String> {
+    if !shared.nam.lock().unwrap().contains_path(&path) {
+        return None;
+    }
+    nam::image_data(&path)
 }
 
 /// Read the models once (they are not polled, see engine.rs).
@@ -164,6 +245,7 @@ fn open_link(app: AppHandle, url: String) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let handle = app.handle().clone();
             let settings = load_settings(&handle);
@@ -176,15 +258,19 @@ fn main() {
                 settings: Mutex::new(settings),
                 state: Mutex::new(AppState::default()),
                 db: db::Catalogs::load(cfg.as_deref()),
+                cache: Mutex::new(std::collections::HashMap::new()),
+                nam: Mutex::new(nam::NamLib::default()),
             });
             app.manage(shared.clone());
+            rescan_nam_in_background(handle.clone(), shared.clone());
             engine::start(handle, shared);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             get_state, get_settings, set_settings, list_ports, open_data_folder, open_link,
             get_user_photo, save_photo_data, save_photo_url, paste_photo, remove_user_photo,
-            set_no_photo, list_user_photos, get_models, refresh_models, copy_text
+            set_no_photo, list_user_photos, get_models, refresh_models, copy_text,
+            get_nam_status, add_nam_folder, remove_nam_folder, rescan_nam, get_nam_image
         ])
         .run(tauri::generate_context!())
         .expect("error while running AmpLens");

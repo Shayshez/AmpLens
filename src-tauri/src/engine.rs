@@ -7,6 +7,7 @@ use midir::{Ignore, MidiInput, MidiOutput};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::{HashMap, HashSet};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -33,6 +34,13 @@ pub struct Settings {
     pub demo: bool,
     /// Which blocks to show (and ask about): "amp1", "drive2", "cab1", ...
     pub show: Vec<String>,
+    /// Ask for the model when a scene / channel change lands on a channel not seen yet.
+    /// On the unit this can undo unsaved scene edits unless Scene Revert is on.
+    pub read_on_channel: bool,
+    /// Folders with .nam captures (and their photos), for NAM Player blocks.
+    pub nam_folders: Vec<String>,
+    /// Order of the block types, in the toggle row and the cards (drag to reorder).
+    pub kind_order: Vec<String>,
 }
 
 impl Default for Settings {
@@ -46,6 +54,9 @@ impl Default for Settings {
             log: false,
             demo: false,
             show: default_show(),
+            read_on_channel: true,
+            nam_folders: Vec::new(),
+            kind_order: ["amp", "nam", "drive", "cab"].iter().map(|s| s.to_string()).collect(),
         }
     }
 }
@@ -77,6 +88,8 @@ pub struct Slot {
     /// Cab blocks: "LEGACY" or "DYNA-CAB", and the two cab slots.
     pub mode: String,
     pub parts: Vec<CabPart>,
+    /// The channel changed and its model hasn't been read (reading on channel change is off).
+    pub stale: bool,
 }
 
 #[derive(Clone, Serialize, Default, Debug)]
@@ -103,6 +116,44 @@ pub struct Shared {
     pub settings: Mutex<Settings>,
     pub state: Mutex<AppState>,
     pub db: Catalogs,
+    /// Models already seen, by preset + block + channel, so returning to a channel
+    /// needs no question to the unit.
+    pub cache: Mutex<HashMap<String, Slot>>,
+    /// .nam files found in the NAM folders, by capture name.
+    pub nam: Mutex<crate::nam::NamLib>,
+}
+
+/// Card info for a NAM capture name: the library entry, if the name is in a NAM folder.
+fn nam_info(shared: &Shared, name: &str) -> Option<Value> {
+    shared.nam.lock().unwrap().lookup(name).and_then(|e| serde_json::to_value(e).ok())
+}
+
+/// After the NAM folders were scanned again: refresh what the NAM cards show.
+pub fn refresh_nam_info(app: &AppHandle, shared: &Shared) {
+    publish(app, shared, |st| {
+        for slot in st.slots.iter_mut().filter(|s| s.kind == "nam" && !s.model.is_empty()) {
+            slot.info = nam_info(shared, &slot.model);
+        }
+    });
+}
+
+fn cache_key(preset: &Option<String>, block: u16, channel: Option<char>) -> Option<String> {
+    Some(format!("{}|{}|{}", preset.as_ref()?, block, channel?))
+}
+
+/// Remember what a slot shows now, for its current preset and channel.
+fn remember(shared: &Shared, preset: &Option<String>, slot: &Slot) {
+    let has_model = !slot.model.is_empty() || slot.parts.iter().any(|p| !p.model.is_empty());
+    if let (true, Some(k)) = (has_model, cache_key(preset, slot.block, slot.channel)) {
+        shared.cache.lock().unwrap().insert(k, slot.clone());
+    }
+}
+
+/// What the main loop should read after a message: everything shown, or some blocks.
+#[derive(Default)]
+struct Need {
+    all: bool,
+    blocks: Vec<u16>,
 }
 
 pub fn start(app: AppHandle, shared: Arc<Shared>) {
@@ -138,6 +189,15 @@ fn slots_for(device: fx::Device) -> Vec<Slot> {
                 ..Default::default()
             });
         }
+    }
+    for (i, b) in device.nam_blocks().iter().enumerate() {
+        out.push(Slot {
+            id: format!("nam{}", i + 1),
+            kind: "nam".into(),
+            block: *b,
+            label: format!("NAM {}", i + 1),
+            ..Default::default()
+        });
     }
     out
 }
@@ -287,13 +347,16 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
 
     let mut last_status = Instant::now() - Duration::from_secs(60);
     let mut last_port_check = Instant::now();
-    // Asking a block for its model (0x01/0x10) makes that block glitch for a moment
-    // (heard as a tremolo-like flutter when it's done every second). So models are read
-    // only when the sound is changing anyway: on connect, preset change, a block's
-    // channel / presence change, when a block is shown, or when the user presses Refresh.
-    let mut read_needed = true;
-    let mut shown: Vec<String> = Vec::new();
-    let mut last_sig = String::new();
+    // Asking a block for its model (0x01/0x10) makes that block glitch for a moment, and
+    // when it lands right after a scene change it can undo unsaved scene edits (unless
+    // Scene Revert is on). So models are read only on events: connect, preset change, a
+    // block being shown, Refresh, and (if enabled) a channel this preset hasn't shown yet.
+    // Channels already seen come from the cache; editor changes are heard without asking.
+    // The first preset name from the unit counts as a preset change and starts the
+    // first read, so nothing is read before the preset is known.
+    let mut read_all = false;
+    let mut to_read: HashSet<u16> = HashSet::new();
+    let mut shown: Vec<String> = settings.show.clone();
 
     loop {
         // 1. Handle what the unit sent, for at most ~50 ms. With FM9-Edit open the unit
@@ -314,7 +377,9 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                         st.slots = slots_for(d);
                     });
                 }
-                handle(app, shared, p.message);
+                let need = handle(app, shared, p.message);
+                read_all |= need.all;
+                to_read.extend(need.blocks);
             }
         }
 
@@ -334,17 +399,26 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                     queries.push(fx::query_patch_name(device));
                 }
                 // Models: only on events (see above), never on a timer.
-                let sig = model_signature(&shared.state.lock().unwrap(), &now_settings.show);
-                let newly_shown = now_settings.show.iter().any(|id| !shown.contains(id));
-                if sig != last_sig || newly_shown || shared.refresh.swap(false, Ordering::SeqCst) {
-                    read_needed = true;
-                }
-                last_sig = sig;
+                let newly: Vec<String> = now_settings.show.iter().filter(|id| !shown.contains(id)).cloned().collect();
                 shown = now_settings.show.clone();
-                if read_needed {
-                    read_needed = false;
-                    let slots = shared.state.lock().unwrap().slots.clone();
-                    for s in slots.iter().filter(|s| now_settings.show.contains(&s.id) && s.present != Some(false)) {
+                if shared.refresh.swap(false, Ordering::SeqCst) {
+                    read_all = true;
+                }
+                let slots = shared.state.lock().unwrap().slots.clone();
+                for s in slots.iter().filter(|s| newly.contains(&s.id)) {
+                    to_read.insert(s.block);
+                }
+                if read_all {
+                    read_all = false;
+                    to_read.extend(slots.iter().map(|s| s.block));
+                }
+                if !to_read.is_empty() {
+                    for s in slots.iter().filter(|s| {
+                        to_read.contains(&s.block) && now_settings.show.contains(&s.id) && s.present != Some(false)
+                    }) {
+                        if s.kind == "nam" {
+                            queries.push(fx::query_param_display(device, s.block, fx::PARAM_NAM_CAPTURE));
+                        }
                         match Kind::parse(&s.kind) {
                             Some(Kind::Amp) => queries.push(fx::query_param_display(device, s.block, fx::PARAM_AMP_TYPE)),
                             Some(Kind::Drive) => queries.push(fx::query_param_display(device, s.block, fx::PARAM_DRIVE_TYPE)),
@@ -357,6 +431,7 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                             None => {}
                         }
                     }
+                    to_read.clear();
                 }
                 for q in queries {
                     log(app, shared, "out", &q);
@@ -378,16 +453,6 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
     }
 }
 
-/// Preset name plus presence and channel of every shown block: when this changes,
-/// the models are read again. Bypass is left out (it doesn't change the model).
-fn model_signature(st: &AppState, show: &[String]) -> String {
-    let mut sig = st.preset.clone().unwrap_or_default();
-    for s in st.slots.iter().filter(|s| show.contains(&s.id)) {
-        sig.push_str(&format!("|{}:{:?}:{:?}", s.block, s.present, s.channel));
-    }
-    sig
-}
-
 /// Name for a list parameter's value, using the given list.
 fn resolve(pd: &fx::ParamDisplay, list: &[String]) -> (Option<usize>, String) {
     let index = pd.resolve_index(list.len());
@@ -399,18 +464,41 @@ fn resolve(pd: &fx::ParamDisplay, list: &[String]) -> (Option<usize>, String) {
     (index, name)
 }
 
-/// Returns true when channel, bypass, presence or preset changed (models should be re-read).
-fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> bool {
-    let mut changed = false;
+/// Updates the state from one message and says which models need reading.
+fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
+    let mut need = Need::default();
     match msg {
+        fx::Message::ParamDisplay(pd) if fx::NAM_BLOCKS.contains(&pd.block) => {
+            if pd.param != fx::PARAM_NAM_CAPTURE {
+                return need;
+            }
+            let text = pd.text.trim().to_string();
+            // The display text is the capture name. A bare number would be a slot index.
+            let name = if text.is_empty() {
+                return need;
+            } else if text.parse::<u32>().is_ok() {
+                format!("Slot {}", text)
+            } else {
+                text
+            };
+            let info = if name == "<EMPTY>" { None } else { nam_info(shared, &name) };
+            publish(app, shared, |st| {
+                if let Some(slot) = st.slots.iter_mut().find(|s| s.block == pd.block) {
+                    slot.model = name;
+                    slot.info = info;
+                    slot.stale = false;
+                    remember(shared, &st.preset, slot);
+                }
+            });
+        }
         fx::Message::ParamDisplay(pd) => {
-            let Some(kind) = kind_of(pd.block) else { return false };
+            let Some(kind) = kind_of(pd.block) else { return need };
             let db = &shared.db;
             match kind {
                 Kind::Amp | Kind::Drive => {
                     let wanted = if kind == Kind::Amp { fx::PARAM_AMP_TYPE } else { fx::PARAM_DRIVE_TYPE };
                     if pd.param != wanted {
-                        return false;
+                        return need;
                     }
                     let cat = db.get(kind);
                     let (index, model) = resolve(&pd, &cat.types);
@@ -425,6 +513,8 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> bool {
                                 slot.model = format!("Unknown model (value {})", pd.raw);
                                 slot.info = None;
                             }
+                            slot.stale = false;
+                            remember(shared, &st.preset, slot);
                         }
                     });
                 }
@@ -450,26 +540,48 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> bool {
                             let (_, mic) = resolve(&pd, &db.mics);
                             slot.parts[i].mic = mic;
                         }
+                        slot.stale = false;
+                        remember(shared, &st.preset, slot);
                     });
                 }
             }
         }
         fx::Message::StatusDump(list) => {
             // Only publish (and redraw) when something actually changed.
+            let read_on_channel = shared.settings.lock().unwrap().read_on_channel;
             let mut st = shared.state.lock().unwrap();
+            let preset = st.preset.clone();
             let mut any = false;
             for slot in st.slots.iter_mut() {
                 let (present, bypassed, channel) = match list.iter().find(|b| b.block == slot.block) {
                     Some(b) => (Some(true), b.bypassed, Some((b'A' + b.channel) as char)),
                     None => (Some(false), false, None),
                 };
-                if slot.present != present || slot.bypassed != bypassed || slot.channel != channel {
-                    // A new channel or a block coming back can mean a different model.
-                    changed |= slot.channel != channel || slot.present != present;
-                    slot.present = present;
-                    slot.bypassed = bypassed;
-                    slot.channel = channel;
-                    any = true;
+                if slot.present == present && slot.bypassed == bypassed && slot.channel == channel {
+                    continue;
+                }
+                let moved = slot.channel != channel || slot.present != present;
+                slot.present = present;
+                slot.bypassed = bypassed;
+                slot.channel = channel;
+                any = true;
+                if moved && present == Some(true) {
+                    // A different channel can hold a different model: use what we saw
+                    // there before, or read it (or mark it as not read yet).
+                    let cached = cache_key(&preset, slot.block, channel)
+                        .and_then(|k| shared.cache.lock().unwrap().get(&k).cloned());
+                    if let Some(c) = cached {
+                        slot.model = c.model;
+                        slot.index = c.index;
+                        slot.info = c.info;
+                        slot.mode = c.mode;
+                        slot.parts = c.parts;
+                        slot.stale = false;
+                    } else if read_on_channel {
+                        need.blocks.push(slot.block);
+                    } else {
+                        slot.stale = true;
+                    }
                 }
             }
             if any {
@@ -481,13 +593,18 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> bool {
         fx::Message::PatchName { name, .. } => {
             let same = shared.state.lock().unwrap().preset.as_deref() == Some(name.as_str());
             if !same {
-                changed = true;
-                publish(app, shared, |st| st.preset = Some(name));
+                need.all = true;
+                publish(app, shared, |st| {
+                    st.preset = Some(name);
+                    for slot in st.slots.iter_mut() {
+                        slot.stale = false;
+                    }
+                });
             }
         }
         _ => {}
     }
-    changed
+    need
 }
 
 
@@ -499,25 +616,18 @@ mod tests {
     fn fm9_slots() {
         let s = slots_for(fx::Device::FM9);
         let ids: Vec<_> = s.iter().map(|x| x.id.as_str()).collect();
-        assert_eq!(ids, ["amp1", "amp2", "drive1", "drive2", "drive3", "cab1", "cab2"]);
+        assert_eq!(ids, ["amp1", "amp2", "drive1", "drive2", "drive3", "cab1", "cab2", "nam1", "nam2"]);
+        assert_eq!(s[8].block, 207);
         assert_eq!(s[2].block, 118);
         assert_eq!(s[5].block, 62);
         assert_eq!(s[5].parts.len(), 2);
     }
 
     #[test]
-    fn model_signature_tracks_shown_blocks_only() {
-        let show: Vec<String> = ["amp1", "cab1"].iter().map(|s| s.to_string()).collect();
-        let mut st = AppState { preset: Some("Ecstasy".into()), slots: slots_for(fx::Device::FM9), ..Default::default() };
-        let a = model_signature(&st, &show);
-        st.slots[0].bypassed = true; // bypass doesn't change the model
-        st.slots[2].channel = Some('C'); // drive 1 is not shown
-        assert_eq!(model_signature(&st, &show), a);
-        st.slots[0].channel = Some('B'); // amp 1 channel
-        assert_ne!(model_signature(&st, &show), a);
-        let b = model_signature(&st, &show);
-        st.preset = Some("Other".into());
-        assert_ne!(model_signature(&st, &show), b);
+    fn cache_key_needs_preset_and_channel() {
+        assert_eq!(cache_key(&Some("Ecstasy".into()), 58, Some('B')).as_deref(), Some("Ecstasy|58|B"));
+        assert_eq!(cache_key(&None, 58, Some('B')), None);
+        assert_eq!(cache_key(&Some("Ecstasy".into()), 58, None), None);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # AmpLens
 
-A small floating window for **Fractal Audio FM9, FM3 and Axe-Fx III** that shows the real gear behind the models you're using: the amp, the drive pedal and the cab.
+A small floating window for **Fractal Audio FM9 and Axe-Fx III** that shows the real gear behind the models you're using: the amp, the drive pedal and the cab.
 
 [![AmpLens next to FM9-Edit: watch the demo on YouTube](docs/screenshot.jpg)](https://youtu.be/VZMeSaUd_A0)
 
@@ -9,14 +9,18 @@ A small floating window for **Fractal Audio FM9, FM3 and Axe-Fx III** that shows
 Fractal gives its models made-up names, like *Angle Severe* or *Klone Chiron*. AmpLens reads the model from your unit over USB and shows what it's based on, with a photo: the original amp, channel and mode, the original cab, tubes and controls, the real pedal behind each Drive block, and the cab, speaker and mic behind each DynaCab.
 
 - Floats next to FM9-Edit / Axe-Edit III (or any other window).
-- Shows Amp 1-2, Drive 1-3 and Cab 1-2 on the FM9 (more on the Axe-Fx III). Pick which ones with the buttons at the top.
+- Shows Amp 1-2, Drive 1-3 and Cab 1-2 on the FM9 (more on the Axe-Fx III), and NAM Player blocks. Pick which ones with the buttons at the top.
 - Updates when you change preset, scene or channel, and when you change a model in the editor.
 - Covers all 336 amp models, 87 drive models and 66 DynaCabs in the current FM9 firmware.
 - One click to the model's section on the Fractal Wiki, plus forum, video and photo search.
 
-> **Status: experimental.** Tested on an FM9 with a Mac. The FM3, the Axe-Fx III and Windows should work but haven't been tested yet: reports are welcome. Fractal doesn't document how to read model names, so AmpLens uses messages the community worked out (see [How it works](#how-it-works)), and a firmware update could break it. AmpLens only *reads* from your unit: it never changes presets or settings.
+> **Status: experimental.** Tested on an FM9 with a Mac. The Axe-Fx III and Windows should work but haven't been tested yet: reports are welcome. Fractal doesn't document how to read model names, so AmpLens uses messages the community worked out (see [How it works](#how-it-works)), and a firmware update could break it. AmpLens only *reads* from your unit: it never changes presets or settings. One catch: see [Scene Revert](#scene-revert) below.
+>
+> **FM3: not supported yet.** Unlike the FM9 and Axe-Fx III, the FM3 doesn't show up as a USB MIDI device: FM3-Edit talks to it through Fractal's USB serial driver. Support would need a different connection method, and on Windows it probably couldn't run alongside FM3-Edit. If you have an FM3 and want to help test, please open an issue.
 
 ## Install
+
+What's new in each version: see the [changelog](CHANGELOG.md).
 
 Download the latest build from the [Releases](../../releases) page.
 
@@ -52,15 +56,26 @@ cargo test --workspace
 
 ## Using it
 
-1. Connect the unit over USB and start AmpLens. The dot turns green when it finds the unit.
+1. Connect the FM9 or Axe-Fx III over USB and start AmpLens. The dot turns green when it finds the unit.
 2. Pick a preset. The window shows the real amp, drives and cab.
 3. The buttons under the preset name choose what to show: amps, drives and cabs, by number. Dimmed numbers aren't in the current preset.
 4. The refresh button (or **Cmd+R**) reads the models again.
 5. The gear opens the settings:
    - **Ask the unit:** on by default. Turn it off for *listen only*: AmpLens then sends nothing.
+   - **Read on scene / channel changes:** on by default. When a scene switches a block to a channel AmpLens hasn't seen yet in this preset, it asks for that channel's model. Channels it has already seen are shown from memory. See [Scene Revert](#scene-revert).
    - **Check channel / bypass every:** how often to check (default 1 second).
    - **MIDI port:** auto-detect, or choose the port by hand.
    - **Keep window on top**, **Show MIDI log**, and **Demo**, which previews the window without a unit.
+
+### NAM captures
+
+For NAM Player blocks, AmpLens shows the capture's name, and, if the capture is in one of your NAM folders, the gear it captures, who made it, whether it's amp only or amp + cab, and a photo.
+
+In the settings, under **NAM library**, add the folders where you keep your `.nam` files. AmpLens reads the metadata inside each file (it doesn't rely on file names) and uses the nearest photo: one in the capture's own folder, or in a folder above it. Packs that come with a photo, or where you've put one in the pack folder, get it for every capture inside. You can also drop or paste a photo onto any NAM card, as with amps. Photos follow the capture's name, not the slot, so loading a different capture into a slot (or auditioning one in the TEMP slot) shows the right photo.
+
+### Scene Revert
+
+**Keep Scene Revert on** in your unit's settings (Setup > Global > Config) when using AmpLens. With Scene Revert off, a model query that arrives right after a scene change can undo scene edits you haven't saved yet. If you prefer to keep Scene Revert off, turn off *Read on scene / channel changes* in AmpLens. Cards on channels it hasn't read yet will then ask you to press Refresh, and Refresh itself is the only thing that sends a model query outside a preset change.
 
 ### Photos
 
@@ -90,7 +105,7 @@ Fractal units speak MIDI SysEx over USB.
 | `0x01 0x09` | the unit announces on its own that a parameter changed, with its new value | undocumented; found with `fractal-probe` |
 | `0x01 0x1A` | sent while the editor reads a block; includes the model's display name | undocumented; found with `fractal-probe` |
 
-Asking for a block's model makes that block glitch briefly in the audio, so AmpLens asks only when something changes anyway: a new preset, a channel change, or Refresh. Model changes in the editor are picked up by listening to `0x09` and `0x1A`, without asking.
+Asking for a block's model makes that block glitch briefly in the audio, and with Scene Revert off it can undo unsaved scene edits. So AmpLens asks only when something changes anyway: a new preset, a channel it hasn't seen yet in this preset (optional), or Refresh. It remembers each channel's model, and picks up model changes made in the editor by listening to `0x09` and `0x1A`, without asking.
 
 Example query for the FM9 (device ID `0x12`), Amp 1 (block `0x3A` = 58), parameter 10:
 

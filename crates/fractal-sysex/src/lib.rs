@@ -35,6 +35,11 @@ pub const CAB_BLOCKS: [u16; 4] = [62, 63, 64, 65];
 pub const PARAM_CAB_MODE: u16 = 31;
 pub const PARAM_CAB_DYNA: [u16; 2] = [85, 86];
 pub const PARAM_CAB_MIC: [u16; 2] = [89, 90];
+/// NAM Player blocks. 207 was seen as "NAM Player 2" on an FM9; 206 is assumed to be Player 1.
+pub const NAM_BLOCKS: [u16; 2] = [206, 207];
+/// NAM Player: the capture loaded in the active channel. The display text is the
+/// capture's name (from the .nam file's metadata), or "<EMPTY>".
+pub const PARAM_NAM_CAPTURE: u16 = 10;
 
 pub const FUNC_PARAM: u8 = 0x01;
 pub const SUB_GET_PARAM_DISPLAY: u8 = 0x10;
@@ -99,6 +104,10 @@ impl Device {
     }
 
     /// Cab blocks the unit has.
+    pub fn nam_blocks(self) -> &'static [u16] {
+        &NAM_BLOCKS
+    }
+
     pub fn cab_blocks(self) -> &'static [u16] {
         match self {
             Device::AxeFxIII => &CAB_BLOCKS,
@@ -629,5 +638,15 @@ mod tests {
         assert_eq!((pd.block, pd.param), (58, 10));
         assert_eq!(pd.text, "Band-Commander");
         assert_eq!(pd.resolve_index(336), Some(109));
+    }
+
+    #[test]
+    fn real_fm9_nam_capture_name() {
+        // FM9-Edit reading NAM Player 2 with "Express D 4" (a Tone Junkie capture) loaded.
+        let f = hex("F0 00 01 74 12 01 1A 00 4F 01 0A 00 4C 19 33 72 03 00 00 20 00 22 5E 0E 07 13 15 66 73 10 11 04 03 20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3F F7");
+        let Some(Parsed { message: Message::ParamDisplay(pd), .. }) = parse(&f) else { panic!("not read") };
+        assert_eq!((pd.block, pd.param), (207, PARAM_NAM_CAPTURE));
+        assert!(NAM_BLOCKS.contains(&pd.block));
+        assert_eq!(pd.text, "Express D 4");
     }
 }

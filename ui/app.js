@@ -45,6 +45,7 @@ const DETAILS = {
 const ICONS = {
   amp: '<svg viewBox="0 0 24 24"><path d="M9 7V5.5h6V7"/><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M3 12.5h18"/><circle cx="7" cy="15.3" r=".9"/><circle cx="10.5" cy="15.3" r=".9"/><circle cx="14" cy="15.3" r=".9"/></svg>',
   drive: '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.2"/><circle cx="9.5" cy="7.3" r="1.3"/><circle cx="14.5" cy="7.3" r="1.3"/><circle cx="12" cy="15.5" r="2.4"/></svg>',
+  nam: '<svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="1.8"/><circle cx="5" cy="17" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="12" r="1.8"/><path d="M6.6 7.6 10.4 11M6.6 16.4l3.8-3.4M6.8 6.6l3.4-1.2M6.8 17.4l3.4 1.2M13.8 12h3.4M13.6 6l3.8 5M13.6 18l3.8-5"/></svg>',
   cab: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/></svg>',
 };
 
@@ -89,11 +90,28 @@ function photoFor(kind, model, info) {
   const user = userPhotos.get(key);
   if (user === "none") return null;
   if (user) return { src: user, user: true };
+  if (kind === "nam") {
+    const img = info && info.image && namImages.get(info.image);
+    return img ? { src: img } : null;
+  }
   if (info && info.image) return { src: info.image.startsWith("https://") ? info.image : packs[kind].base + info.image };
   if (kind !== "cab" && isFas(model) && hasFasLogo) return { src: "img/amps/fas.jpg", logo: true };
   const pack = packs[kind];
   const file = pack.photos[key] || (info && pack.photos[nameKey(info.name)]);
   return file ? { src: pack.base + file } : null;
+}
+
+const namImages = new Map(); // library photo path -> data URL, or null while loading / missing
+async function loadNamImage(path) {
+  if (!path || namImages.has(path)) return;
+  namImages.set(path, null);
+  try {
+    const data = await invoke("get_nam_image", { path });
+    if (data) {
+      namImages.set(path, data);
+      redraw();
+    }
+  } catch (_) { /* ignore */ }
 }
 
 async function loadUserPhoto(model) {
@@ -328,6 +346,7 @@ function renderModelCard(slot) {
   const card = el("div", "card kind-" + kind);
   cardHead(slot, card);
   if (slot.present === false) return card;
+  if (slot.stale) return staleNote(slot, card);
   if (!slot.model) {
     card.append(el("div", "waiting", "Waiting for the unit..."));
     return card;
@@ -351,6 +370,17 @@ function renderModelCard(slot) {
   return card;
 }
 
+// Channel changed to one not read yet, and reading on channel change is off.
+function staleNote(slot, card) {
+  const w = el("div", "waiting");
+  w.append(document.createTextNode(`Channel ${slot.channel || ""} hasn't been read yet. `));
+  const a = linkEl("Read it now", refreshModels);
+  a.title = "Can undo unsaved scene edits unless Scene Revert is on";
+  w.append(a);
+  card.append(w);
+  return card;
+}
+
 async function refreshModels() {
   await invoke("refresh_models");
   toast("Reading the models from the unit...");
@@ -369,6 +399,7 @@ function renderCabCard(slot) {
   const card = el("div", "card kind-cab");
   cardHead(slot, card);
   if (slot.present === false) return card;
+  if (slot.stale) return staleNote(slot, card);
   if (slot.mode === "LEGACY") {
     card.append(el("div", "waiting", "Legacy IR mode: the unit doesn't send IR names."));
     return card;
@@ -403,22 +434,218 @@ function renderCabCard(slot) {
   return card;
 }
 
+// NAM capture card: photo (yours, or the one in its library folder), the gear it captures,
+// the capture name, and what kind of capture it is.
+const NAM_TYPES = {
+  amp: "Amp only (needs a cab IR)",
+  amp_cab: "Amp + cab",
+  "full-rig": "Full rig",
+  pedal: "Pedal",
+  pedal_amp: "Pedal + amp",
+};
+
+function namGear(info) {
+  if (!info) return "";
+  const make = info.gear_make || "", model = info.gear_model || "";
+  if (model && make && !model.toLowerCase().startsWith(make.toLowerCase())) return `${make} ${model}`;
+  return model || make || "";
+}
+
+// ---------- photo suggestions for NAM captures ----------
+// Words that say nothing about which amp it is.
+const NAM_STOP = new Set(("crunch clean cln od lead ld drive drv di bal br nam a1 a2 capture captures amp head cab " +
+  "combo full rig ch chan channel high low hi lo mid mids boost tj the and with of mk trainer edge rhythm dist").split(" "));
+
+// "VOX AC30TB BR Crunch" -> vox, ac, 30, tb (letters and digits split, so AC30TB meets AC30HW)
+function namTokens(text) {
+  return (text || "").toLowerCase()
+    .replace(/([a-z])(\d)/g, "$1 $2").replace(/(\d)([a-z])/g, "$1 $2")
+    .split(/[^a-z0-9]+/).filter((t) => t.length >= 2 && !NAM_STOP.has(t));
+}
+
+let ampRowsLoading = false;
+function ensureAmpRows() {
+  if (models.amp || ampRowsLoading) return;
+  ampRowsLoading = true;
+  invoke("get_models", { kind: "amp" }).then((rows) => { models.amp = rows; redraw(); }).catch(() => {});
+}
+
+// Amps whose photo could stand in for this capture: amps in the current preset first,
+// then the best name match in the amp list. Each has a photo source.
+function namPhotoSuggestions(slot) {
+  const out = [];
+  const seen = new Set();
+  const add = (model, info, label) => {
+    const key = nameKey(model);
+    if (!model || seen.has(key)) return;
+    const photo = photoFor("amp", model, info);
+    if (!photo) return;
+    seen.add(key);
+    out.push({ model, label, src: photo.src });
+  };
+  for (const s of (lastState && lastState.slots) || []) {
+    if (s.kind === "amp" && s.present !== false && s.model) add(s.model, s.info, s.model);
+  }
+  ensureAmpRows();
+  const info = slot.info || {};
+  const want = new Set(namTokens([slot.model, info.gear_make, info.gear_model, info.pack].join(" ")));
+  if (want.size && models.amp) {
+    let best = null;
+    for (const m of models.amp) {
+      const have = new Set(namTokens(m.model + " " + (m.based_on || "")));
+      let score = 0, words = 0;
+      for (const t of want) {
+        if (!have.has(t)) continue;
+        if (/\d/.test(t)) score += 2;
+        else { score += 1; words++; }
+      }
+      // A number plus a word (AC + 30), or two words (Trainwreck + Express).
+      if (words && (score >= 3 || words >= 2) && (!best || score > best.score)) best = { m, score };
+    }
+    if (best) add(best.m.model, { name: best.m.entry, based_on: best.m.based_on }, best.m.model);
+  }
+  return out.slice(0, 2);
+}
+
+function renderNamCard(slot) {
+  const card = el("div", "card kind-nam");
+  cardHead(slot, card);
+  if (slot.present === false) return card;
+  if (slot.stale) return staleNote(slot, card);
+  if (!slot.model) {
+    card.append(el("div", "waiting", "Waiting for the unit..."));
+    return card;
+  }
+  if (slot.model === "<EMPTY>") {
+    card.append(el("div", "waiting", "No capture loaded in this channel."));
+    return card;
+  }
+  const info = slot.info;
+  loadUserPhoto(slot.model);
+  if (info && info.image) loadNamImage(info.image);
+  card.append(photoFrame("nam", slot.model, info, "hero"));
+  if (!photoFor("nam", slot.model, info)) {
+    const sug = namPhotoSuggestions(slot);
+    if (sug.length) {
+      const box = el("div", "suggest");
+      box.append(el("span", null, "Use photo from"));
+      for (const g of sug) box.append(linkEl(g.label, () => copyPhoto(g.src, slot.model), "pill"));
+      card.append(box);
+    }
+  }
+
+  const title = el("div", "title");
+  const gear = namGear(info);
+  title.append(el("div", "real", gear || (info && info.pack) || slot.model));
+  const sub = el("div", "model", info ? slot.model : "");
+  if (!info && namFolderCount === 0) {
+    sub.append(linkEl("Set up your NAM library", openSettings, "setup-link"));
+  } else if (!info) {
+    const t = el("span", "tag", "not in your NAM folders");
+    t.title = "Add the folder with this .nam file in Settings > NAM library, or drop a photo here";
+    sub.append(t);
+  }
+  title.append(sub);
+  card.append(title);
+
+  if (info) {
+    const facts = el("div", "facts");
+    const fact = (label, value) => {
+      if (!value) return;
+      const f = el("div", "fact");
+      f.append(el("span", null, label), document.createTextNode(value));
+      facts.append(f);
+    };
+    fact("Type", NAM_TYPES[(info.gear_type || "").toLowerCase()] || info.gear_type);
+    fact("By", info.modeled_by);
+    if (gear && info.pack) fact("Pack", info.pack);
+    if (facts.children.length) card.append(facts);
+  }
+
+  const id = "nam:" + nameKey(slot.model);
+  const open = expanded.has(id);
+  if (open && info) {
+    const box = el("div", "more");
+    const dl = el("dl");
+    const row = (k, v) => v && dl.append(el("dt", null, k), el("dd", null, v));
+    row("Gear", gear);
+    row("Tone", info.tone_type);
+    row("File", info.file);
+    box.append(dl);
+    const real = gear || slot.model;
+    const links = el("div", "links");
+    links.append(
+      linkEl("Videos", () => openUrl(search.youtube(real + " demo")), "pill"),
+      linkEl("Photos", () => openUrl(search.images(real)), "pill"),
+    );
+    box.append(links);
+    card.append(box);
+  }
+  if (info) {
+    card.append(linkEl(open ? "Less" : "More", () => {
+      open ? expanded.delete(id) : expanded.add(id);
+      redraw();
+    }, "more-toggle" + (open ? " open" : "")));
+  }
+  makeDropTarget(card, slot.model);
+  return card;
+}
+
+const KINDS = ["amp", "nam", "drive", "cab"];
+function kindOrder() {
+  const saved = ((settings && settings.kind_order) || []).filter((k) => KINDS.includes(k));
+  return [...new Set([...saved, ...KINDS])];
+}
+
+async function moveKind(kind, before) {
+  const order = kindOrder().filter((k) => k !== kind);
+  const at = order.indexOf(before);
+  order.splice(at < 0 ? order.length : at, 0, kind);
+  settings.kind_order = order;
+  await invoke("set_settings", { settings });
+  render(lastState);
+}
+
 function renderChips(state) {
   const box = $("chips");
   box.replaceChildren();
   const slots = state.slots || [];
   box.classList.toggle("hidden", slots.length === 0);
-  for (const kind of ["amp", "drive", "cab"]) {
-    const group = slots.filter((s) => s.kind === kind);
+  for (const kind of kindOrder()) {
+    // Only blocks in this preset, plus any turned on (so they can be turned off again).
+    const all = slots.filter((s) => s.kind === kind);
+    const group = all.filter((s) => s.present !== false || (settings && settings.show.includes(s.id)));
     if (!group.length) continue;
     const g = el("div", "tgroup kind-" + kind);
+    // Drag a group onto another to put it before that one.
+    g.draggable = true;
+    g.title = "Drag to reorder";
+    g.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("application/x-amplens-kind", kind);
+      e.dataTransfer.effectAllowed = "move";
+      g.classList.add("dragging");
+    });
+    g.addEventListener("dragend", () => g.classList.remove("dragging"));
+    g.addEventListener("dragover", (e) => {
+      if (!e.dataTransfer.types.includes("application/x-amplens-kind")) return;
+      e.preventDefault();
+      g.classList.add("drop-before");
+    });
+    g.addEventListener("dragleave", () => g.classList.remove("drop-before"));
+    g.addEventListener("drop", (e) => {
+      const from = e.dataTransfer.getData("application/x-amplens-kind");
+      g.classList.remove("drop-before");
+      if (!from || from === kind) return;
+      e.preventDefault();
+      moveKind(from, kind);
+    });
     const icon = el("span", "ticon");
     icon.innerHTML = ICONS[kind];
-    icon.title = kind === "amp" ? "Amps" : kind === "drive" ? "Drives" : "Cabs";
+    icon.title = { amp: "Amps", drive: "Drives", cab: "Cabs", nam: "NAM Players" }[kind];
     g.append(icon);
-    group.forEach((s, i) => {
+    group.forEach((s) => {
       const on = settings && settings.show.includes(s.id);
-      const b = el("button", "tnum" + (on ? " on" : "") + (s.present === false ? " absent" : ""), String(i + 1));
+      const b = el("button", "tnum" + (on ? " on" : "") + (s.present === false ? " absent" : ""), String(all.indexOf(s) + 1));
       b.title = `${s.label}: ` + (s.present === false ? "not in this preset" : on ? "click to hide" : "click to show");
       b.onclick = async () => {
         const show = new Set(settings.show);
@@ -448,14 +675,18 @@ function render(state) {
   main.replaceChildren();
   const shown = (state.slots || []).filter((s) => settings && settings.show.includes(s.id));
   if (!state.slots || state.slots.length === 0) {
-    main.append(el("div", "empty", state.connected ? "Waiting for the unit..." : "Connect your FM9, FM3 or Axe-Fx III over USB."));
+    main.append(el("div", "empty", state.connected ? "Waiting for the unit..." : "Connect your FM9 or Axe-Fx III over USB."));
     return;
   }
   if (!shown.length) {
     main.append(el("div", "empty", "Pick what to show with the buttons above."));
     return;
   }
-  for (const s of shown) main.append(s.kind === "cab" ? renderCabCard(s) : renderModelCard(s));
+  const order = kindOrder();
+  shown.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  for (const s of shown) {
+    main.append(s.kind === "cab" ? renderCabCard(s) : s.kind === "nam" ? renderNamCard(s) : renderModelCard(s));
+  }
   main.scrollTop = scroll;
 }
 
@@ -605,17 +836,46 @@ async function openSettings() {
   }
   sel.value = settings.port_filter || "";
   $("s-poll").checked = settings.poll;
+  $("s-chan").checked = settings.read_on_channel !== false;
   $("s-status").value = String(settings.status_ms || 1000);
   $("s-top").checked = settings.always_on_top;
   $("s-log").checked = settings.log;
   $("s-demo").checked = settings.demo;
+  await refreshNamStatus();
   $("settings").classList.remove("hidden");
+}
+
+let namFolderCount = null; // null until known
+function renderNamStatus(st) {
+  if (!st) return;
+  namFolderCount = (st.folders || []).length;
+  if (st.settings) settings = st.settings;
+  const box = $("nam-folders");
+  box.replaceChildren();
+  for (const f of st.folders || []) {
+    const row = el("span", "nam-folder");
+    row.title = f;
+    row.append(el("span", "nam-path", f.split(/[\\/]/).filter(Boolean).pop() || f));
+    const x = linkEl("Remove", async () => renderNamStatus(await invoke("remove_nam_folder", { folder: f })));
+    row.append(x);
+    box.append(row);
+  }
+  const n = st.count || 0;
+  $("nam-count").textContent = (st.folders || []).length ? `${n} capture${n === 1 ? "" : "s"} found` : "No folders yet";
+}
+
+async function refreshNamStatus() {
+  try {
+    renderNamStatus(await invoke("get_nam_status"));
+    redraw();
+  } catch (_) { /* ignore */ }
 }
 
 async function saveSettings() {
   settings = {
     ...settings,
     poll: $("s-poll").checked,
+    read_on_channel: $("s-chan").checked,
     status_ms: parseInt($("s-status").value, 10),
     port_filter: $("s-port").value,
     always_on_top: $("s-top").checked,
@@ -660,10 +920,26 @@ async function init() {
   $("g-search").addEventListener("input", renderGallery);
   for (const b of document.querySelectorAll(".g-tab")) b.onclick = () => switchGallery(b.dataset.kind);
   $("s-close").onclick = () => $("settings").classList.add("hidden");
-  for (const id of ["s-poll", "s-status", "s-port", "s-top", "s-log", "s-demo"]) {
+  for (const id of ["s-poll", "s-chan", "s-status", "s-port", "s-top", "s-log", "s-demo"]) {
     $(id).addEventListener("change", saveSettings);
   }
   $("s-folder").onclick = () => invoke("open_data_folder");
+  $("nam-add").onclick = async () => {
+    $("nam-count").textContent = "Choosing...";
+    renderNamStatus(await invoke("add_nam_folder"));
+    $("nam-count").textContent = "Scanning...";
+  };
+  $("nam-rescan").onclick = async () => {
+    $("nam-count").textContent = "Scanning...";
+    await invoke("rescan_nam");
+  };
+  // The library finished scanning: new photos and names may match now.
+  refreshNamStatus();
+  listen("nam", () => {
+    namImages.clear();
+    refreshNamStatus();
+    redraw();
+  });
   $("credit").onclick = (e) => { e.preventDefault(); openUrl("https://synthesis.guru"); };
   $("log-clear").onclick = () => { logLines.length = 0; $("log-lines").textContent = ""; };
   $("log-copy").onclick = () => navigator.clipboard.writeText(logLines.join("\n"));

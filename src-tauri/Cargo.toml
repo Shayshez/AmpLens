@@ -1,6 +1,6 @@
 [package]
 name = "amplens"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 description = "Floating window that shows the real amp behind the Fractal amp model in use"
@@ -13,6 +13,7 @@ tauri-build = { version = "2", features = [] }
 fractal-sysex = { path = "../crates/fractal-sysex" }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 midir = "0.10"

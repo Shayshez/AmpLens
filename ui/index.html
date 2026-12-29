@@ -68,9 +68,16 @@
 
       <label class="row">
         <span>Ask the unit
-          <small>Models are read when the preset or a block's channel changes, or with Refresh (Cmd+R). Model changes made in FM9-Edit are picked up without asking. Off = listen only: AmpLens sends nothing.</small>
+          <small>Models are read when a preset loads, or with Refresh (Cmd+R). Model changes made in the editor are picked up without asking. Off = listen only: AmpLens sends nothing.</small>
         </span>
         <input type="checkbox" id="s-poll">
+      </label>
+
+      <label class="row">
+        <span>Read on scene / channel changes
+          <small>When a scene switches a block to a channel AmpLens hasn't seen yet in this preset, ask for its model. Keep Scene Revert on in the unit's settings: otherwise this can undo scene edits you haven't saved. Off = such cards ask you to press Refresh.</small>
+        </span>
+        <input type="checkbox" id="s-chan">
       </label>
 
       <label class="row">
@@ -90,6 +97,18 @@
 
       <label class="row"><span>Keep window on top</span><input type="checkbox" id="s-top"></label>
       <label class="row"><span>Show MIDI log</span><input type="checkbox" id="s-log"></label>
+      <div class="row nam-lib">
+        <span>NAM library
+          <small>Folders with your .nam captures. AmpLens matches the capture name on the unit to the name inside each file, and uses a photo from the capture's folder (or a folder above it).</small>
+          <span id="nam-folders" class="nam-folders"></span>
+          <span class="nam-actions">
+            <button id="nam-add" class="small-btn">Add folder...</button>
+            <button id="nam-rescan" class="small-btn">Rescan</button>
+            <span id="nam-count" class="nam-count"></span>
+          </span>
+        </span>
+      </div>
+
       <label class="row"><span>Demo when no unit is connected</span><input type="checkbox" id="s-demo"></label>
 
       <button id="s-folder" class="wide-btn">Open data folder (amps.user.json)</button>
