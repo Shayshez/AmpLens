@@ -1,0 +1,12 @@
+/target
+/src-tauri/target
+/src-tauri/gen
+.DS_Store
+Thumbs.db
+
+# Local working files
+AmpLens-update*.zip
+user-photos.zip
+/photos/
+probe-log.txt
+amp-test.txt

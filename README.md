@@ -1,0 +1,142 @@
+# AmpLens
+
+A small floating window for **Fractal Audio FM9, FM3 and Axe-Fx III** that shows the real gear behind the models you're using: the amp, the drive pedal and the cab.
+
+Fractal gives its models made-up names, like *Angle Severe* or *Klone Chiron*. AmpLens reads the model from your unit over USB and shows what it's based on, with a photo: the original amp, channel and mode, the original cab, tubes and controls, the real pedal behind each Drive block, and the cab, speaker and mic behind each DynaCab.
+
+- Floats next to FM9-Edit / Axe-Edit III (or any other window).
+- Shows Amp 1-2, Drive 1-3 and Cab 1-2 on the FM9 (more on the Axe-Fx III). Pick which ones with the buttons at the top.
+- Updates when you change preset, scene or channel, and when you change a model in the editor.
+- Covers all 336 amp models, 87 drive models and 66 DynaCabs in the current FM9 firmware.
+- One click to the model's section on the Fractal Wiki, plus forum, video and photo search.
+
+> **Status: experimental.** Tested on an FM9 with a Mac. The FM3, the Axe-Fx III and Windows should work but haven't been tested yet: reports are welcome. Fractal doesn't document how to read model names, so AmpLens uses messages the community worked out (see [How it works](#how-it-works)), and a firmware update could break it. AmpLens only *reads* from your unit: it never changes presets or settings.
+
+## Install
+
+Download the latest build from the [Releases](../../releases) page.
+
+The builds aren't signed with an Apple or Microsoft developer certificate, so the first launch shows a warning:
+
+- **macOS:** right-click AmpLens.app, choose **Open**, then **Open** again. If macOS says the app is damaged, run `xattr -dr com.apple.quarantine /Applications/AmpLens.app` in Terminal.
+- **Windows:** in the SmartScreen dialog click **More info**, then **Run anyway**.
+
+## Build it yourself
+
+**macOS, the easy way:** double-click `Build AmpLens.command`. It installs what's needed (Xcode Command Line Tools, Rust, the Tauri CLI), builds the app and copies it to Applications. The first build takes a few minutes.
+
+**By hand:** you need [Rust](https://rustup.rs) and the Tauri CLI:
+
+```bash
+cargo install tauri-cli --version "^2" --locked
+```
+
+Plus, per platform:
+
+- **macOS:** Xcode Command Line Tools (`xcode-select --install`).
+- **Windows:** Microsoft C++ Build Tools ("Desktop development with C++") and the WebView2 runtime, which Windows 10/11 already have.
+
+Then:
+
+```bash
+git clone https://github.com/<you>/AmpLens.git
+cd AmpLens
+cargo tauri dev      # run it
+cargo tauri build    # make an installable app (in target/release/bundle)
+cargo test --workspace
+```
+
+## Using it
+
+1. Connect the unit over USB and start AmpLens. The dot turns green when it finds the unit.
+2. Pick a preset. The window shows the real amp, drives and cab.
+3. The buttons under the preset name choose what to show: amps, drives and cabs, by number. Dimmed numbers aren't in the current preset.
+4. The refresh button (or **Cmd+R**) reads the models again.
+5. The gear opens the settings:
+   - **Ask the unit:** on by default. Turn it off for *listen only*: AmpLens then sends nothing.
+   - **Check channel / bypass every:** how often to check (default 1 second).
+   - **MIDI port:** auto-detect, or choose the port by hand.
+   - **Keep window on top**, **Show MIDI log**, and **Demo**, which previews the window without a unit.
+
+### Photos
+
+AmpLens comes with a photo for most models. To add or replace one:
+
+- Drag an image onto a card (a file from Finder, or an image straight from a web page).
+- Or copy an image in the browser (right-click → *Copy Image*) and press **Cmd+V** with the mouse over the card.
+
+The photo button at the top opens the **photo manager**: every amp, drive and cab in one list, with search. From there you can search Google for a photo, paste one, drag a photo from one row to another, hide a photo, or go back to the default. Your own photos are saved in the app data folder and survive rebuilds.
+
+**More** on each card opens the details (DynaCab, controls, tonestack), notes and tips from the guides, and links.
+
+### Running next to FM9-Edit
+
+- **macOS:** several apps can use the same USB MIDI device at the same time, so AmpLens and the editor run together.
+- **Windows:** many MIDI drivers let only one app open a port at a time. If AmpLens can't open the port while the editor is running, that's the reason.
+
+## How it works
+
+Fractal units speak MIDI SysEx over USB.
+
+| Message | What AmpLens uses it for | Source |
+|---|---|---|
+| `0x13` status dump | which blocks are in the preset, their channel and bypass state (checked every second) | Fractal's *Axe-Fx III MIDI for Third-Party Devices* |
+| `0x0D` patch name | the preset name | same document |
+| `0x01 0x10` get parameter with display text | asks for a block's model (Amp type is parameter 10, Drive type is parameter 0) | undocumented; worked out by the community |
+| `0x01 0x09` | the unit announces on its own that a parameter changed, with its new value | undocumented; found with `fractal-probe` |
+| `0x01 0x1A` | sent while the editor reads a block; includes the model's display name | undocumented; found with `fractal-probe` |
+
+Asking for a block's model makes that block glitch briefly in the audio, so AmpLens asks only when something changes anyway: a new preset, a channel change, or Refresh. Model changes in the editor are picked up by listening to `0x09` and `0x1A`, without asking.
+
+Example query for the FM9 (device ID `0x12`), Amp 1 (block `0x3A` = 58), parameter 10:
+
+```
+F0 00 01 74 12 01 10 00 3A 00 0A 00 <checksum> F7
+```
+
+The reply carries the block and parameter numbers, a 32-bit float value, and the display text packed into 7-bit bytes. For list parameters the text is the index into the unit's list of model names. The protocol code is in [`crates/fractal-sysex`](crates/fractal-sysex), with tests built from real FM9 messages.
+
+### fractal-probe: see what the unit sends
+
+A small terminal tool for testing and for working out more of the protocol (also for other units, like the AM4):
+
+```bash
+cargo run -p fractal-probe -- ports    # list MIDI ports
+cargo run -p fractal-probe -- listen   # print every SysEx message the unit sends (sends nothing)
+cargo run -p fractal-probe -- amp 58   # ask once for Amp 1's model
+cargo run -p fractal-probe -- status   # ask for the block status dump
+```
+
+On a Mac, `Probe FM9.command` records `listen` to `probe-log.txt`.
+
+## The data
+
+- [`data/amps.json`](data/amps.json), [`data/drives.json`](data/drives.json), [`data/cabs.json`](data/cabs.json): what each model is based on, plus cab, tubes and controls.
+- `data/*_types.json`: the unit's lists of model names, in order.
+- [`ui/wiki_amps.json`](ui/wiki_amps.json): each amp's section on the Fractal Wiki *Amp models* page.
+- `ui/img/`: photos, notes and tips.
+
+Names are matched loosely (case and punctuation don't matter). **Fix or add entries without rebuilding:** in the settings, click *Open data folder* and create `amps.user.json` (or `drives.user.json`, `cabs.user.json`) in the same format. Its entries override or add to the built-in list.
+
+**Contributing:** corrections, new models after firmware updates, and reports from FM3, Axe-Fx III, AM4 and Windows users are all welcome as issues or pull requests.
+
+## Credits
+
+- Amp data, notes and tips from the *Essential Amplifier Library Guide v1* by Clayton Welch (Audio Freqs), which itself draws on Yek's guides, the Fractal Audio Wiki and the Fractal forum.
+- Drive data, descriptions and tips from *Yek's Guide to the Fractal Audio Drive Models* by Alexander van Engelen (Yek). Drives added after the guide are from Fractal's firmware release notes and the Fractal forum.
+- DynaCab, speaker and mic information from the *FAS Cab Guide V1* (Audio Freqs).
+- Wiki links point to the community-maintained [Fractal Audio Wiki](https://wiki.fractalaudio.com).
+- The `0x01 0x10` message format was worked out by the Fractal community, as used in [AxeRecall](https://github.com/kashbi/AxeRecall) and AxeControl. AmpLens is an independent implementation and contains none of their code.
+- Built with [Tauri](https://tauri.app) and [midir](https://github.com/Boddlnagg/midir).
+
+### About the photos
+
+The photos are small thumbnails, included only to help identify the gear a model is based on. They come from the guides above and from the web, and they belong to their photographers and owners. If you own a photo and want it credited differently or removed, please open an issue and it will be taken care of promptly.
+
+## Disclaimer
+
+AmpLens is an independent project. It is not affiliated with, endorsed by or supported by Fractal Audio Systems. *Fractal Audio*, *Axe-Fx*, *FM9*, *FM3*, *AM4*, *Axe-Edit* and *FM9-Edit* are trademarks of Fractal Audio Systems. Amplifier, pedal and cab brand and model names belong to their owners and are used only to describe what a model is based on. The software is provided as-is (see the license). Keep a backup of your unit made with Fractal-Bot, as you would with any third-party tool.
+
+## License
+
+The code is MIT licensed. Created by Shay Shezifi, [synthesis.guru](https://synthesis.guru).

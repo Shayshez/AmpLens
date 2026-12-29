@@ -1,0 +1,299 @@
+{
+  "schema": 1,
+  "kind": "cab",
+  "sources": [
+    "FAS Cab Guide V1 (Audio Freqs): speaker and original amp/cab of each DynaCab (factual fields only)",
+    "Pairings from the Essential Amplifier Library Guide: amps whose suggested DynaCab is this one"
+  ],
+  "fields": {
+    "name": "DynaCab name",
+    "based_on": "Speaker(s) and the original amp or cab",
+    "used_with": "Amp models the guide pairs with this DynaCab"
+  },
+  "amps": [
+    {
+      "name": "1x8 5F1 TWEED",
+      "used_with": "5F1 Tweed Champlifier, 5F1 Tweed Ec Champlifier",
+      "based_on": "8\" speaker, Fender Champ combo"
+    },
+    {
+      "name": "1x8 PRINCETONE",
+      "used_with": "Princetone 5F2",
+      "based_on": "\"Very nice sounding\" 8\" Jupiter speaker, 5F2 Tweed Princeton"
+    },
+    {
+      "name": "1x10 BF PRINCETONE",
+      "used_with": "Gibtone Scout",
+      "based_on": "10\" speaker, blackface Fender Princeton Reverb combo"
+    },
+    {
+      "name": "1x10 METRO BLUES",
+      "used_with": "Usa Metro Blues",
+      "based_on": "10\" Eminence Black Shadow speaker, MESA Subway Blues combo"
+    },
+    {
+      "name": "1x10 SF PRINCETONE",
+      "used_with": "Princetone Aa964, Princetone Reverb",
+      "based_on": "10\" speaker, silverface Fender Princeton combo"
+    },
+    {
+      "name": "1x12 AC20",
+      "used_with": "Ac-20 12Ax7 Bass, Class-A 15W Tb, Mr Z Mz-38, Mr Z Mz-8, Supremo Trem",
+      "based_on": "12\" G12 Alnico Blue speaker, Morgan AC20 Deluxe combo"
+    },
+    {
+      "name": "1x12 BLACK MAGICK",
+      "used_with": "Supro Black Magick",
+      "based_on": "Jensen P12Q speaker, Supro Black Magick"
+    },
+    {
+      "name": "1x12 CAR AMBLER",
+      "used_with": "Car Ambler",
+      "based_on": "12\" speaker (prob Eminence Elsinore), Carr Rambler combo"
+    },
+    {
+      "name": "1x12 DELUXE TWEED",
+      "used_with": "Deluxe Tweed, Supertweed",
+      "based_on": "12\" Celestion Alnico Blue speaker in 1957 Tweed Fender Deluxe combo"
+    },
+    {
+      "name": "1x12 DELUXE VERB",
+      "used_with": "Deluxe 6G3, Deluxe Verb Normal",
+      "based_on": "12\" Jensen C12K speaker in Fender Deluxe Reverb combo"
+    },
+    {
+      "name": "1x12 DIV13 CJ11",
+      "used_with": "Blankenship Leeds, Div/13 Cj",
+      "based_on": "12\" Celestion G12M speaker in Divided By 13 CJ11 combo"
+    },
+    {
+      "name": "1x12 G12T-100",
+      "used_with": "Tube Pre",
+      "based_on": "100—12\" Celestion G12T- 100 speaker in 1x12 Custom cab"
+    },
+    {
+      "name": "1x12 HOT KITTY",
+      "used_with": "Diamante Fire, Hot Kitty, Suhr Badger 18",
+      "based_on": "12\" custom Celestion V30 speaker, Bad Cat Hot Cat 30 combo"
+    },
+    {
+      "name": "1x12 JR BLUES",
+      "used_with": "Jr Blues",
+      "based_on": "12\" speaker (Eminence or Jensen?), Fender Blues Junior"
+    },
+    {
+      "name": "1x12 NUCLEAR TONE",
+      "used_with": "Nuclear-Tone",
+      "based_on": "12\" Mojotone BV- 25m speaker, Swart Atomic Space Tone"
+    },
+    {
+      "name": "1x12 SCHOLZ",
+      "used_with": "Carol-Ann Od-2, Carol-Ann Triptik Classic, Carol-Ann Tucana Clean",
+      "based_on": "MojoTone West Coast 1x12 cab, 12\" Scholz SugarCone/Classic speaker (FM3: n/a)"
+    },
+    {
+      "name": "1x12 TWEED 20112",
+      "based_on": "12\" Eminence speaker, Victoria 20112 Deluxe Tweed combo"
+    },
+    {
+      "name": "1x12 VIBRATO LUX",
+      "used_with": "Vibrato Lux",
+      "based_on": "12\" speaker, brownface Fender Vibrolux combo"
+    },
+    {
+      "name": "1x15 HEART KEY",
+      "used_with": "Citrus Bass 200, Usa Bass 400 1",
+      "based_on": "15\" HyDrive speaker, Hartke bass combo"
+    },
+    {
+      "name": "1x15 PORTABASS",
+      "used_with": "Fas Bass, Porta-Bass",
+      "based_on": "15\" Eminence speaker, Ampeg Portaflex bass cab"
+    },
+    {
+      "name": "1x15 VIBROVERB",
+      "based_on": "15\" JBL D130s, blackface Fender Vibroverb combo"
+    },
+    {
+      "name": "2x10 HEART KEY",
+      "based_on": "10\" HyDrive paper/ aluminum cone speakers, Hartke bass combo"
+    },
+    {
+      "name": "2x10 SUPER 6G4",
+      "used_with": "6G4 Super",
+      "based_on": "10\" speakers, brownface Fender Super combo"
+    },
+    {
+      "name": "2x12 5153 STEALTH",
+      "used_with": "Capt Hook 1A",
+      "based_on": "EVH 5150III Stealth straight cab, 2x12\" Celestion G12H, G12H EVH or G12H 30W Anniversary speakers"
+    },
+    {
+      "name": "2x12 65 BASSGUY",
+      "used_with": "'65 Bassguy Bass, Band-Commander",
+      "based_on": "original 12\" speakers, blackface Fender Bassman combo or cab"
+    },
+    {
+      "name": "2x12 CHIEFMAN",
+      "used_with": "Div/13 Ft37 High, Matchbox Chieftain 1, Matchbox D-30, Mr Z Hwy 66",
+      "based_on": "12\" custom Celestion G12H75, Matchless Chieftain combo"
+    },
+    {
+      "name": "2x12 CLASS-A 30W",
+      "used_with": "Class-A 30W, Fas Class-A",
+      "based_on": "A 30W—12\" Alnico Silver Bell speakers, 1963 VOX AC-30 combo"
+    },
+    {
+      "name": "2x12 DOUBLE VERB",
+      "used_with": "5F8 Tweed Bright, Buddah Duomaster, Double Verb Normal, Double Verb Silverface, Fas Buttery, Jazz 120",
+      "based_on": "original 12\" Fender speakers, '68 blackface Twin Reverb combo"
+    },
+    {
+      "name": "2x12 LEAD 80",
+      "used_with": "Comet 60, Comet Concourse, Shiver Clean, Usa Pre Clean",
+      "based_on": "12\" Celestion Classic Lead 80 speakers, 2x12 cab"
+    },
+    {
+      "name": "2x12 TEXAS STAR",
+      "used_with": "Citrus Terrier, Texas Star Clean",
+      "based_on": "12\" speakers (prob. Celestion (M)C90/Black Shadow, Classic Lead 80), MESA Lone Star 2x12 combo or cab"
+    },
+    {
+      "name": "4x10 BASSGUY RI",
+      "used_with": "'59 Bassguy Bright, '59 Bassguy Ri Jumped, 6G12 Concert, Super Verb Normal, Vibra-King",
+      "based_on": "10\" Jensen P10s, 1959 Fender Bassman reiss. combo"
+    },
+    {
+      "name": "4x12 1960TV",
+      "used_with": "1959Slp Jumped, 1987X Jumped, Big Hair, Brit 800 2203 High, Brit 800 2204 High, Brit 800 Mod",
+      "based_on": "12\" G12 greenbacks, tall vert. angled Marshall 1960 cab"
+    },
+    {
+      "name": "4x12 5153",
+      "used_with": "Atomica High, Brit Brown, Fas 6160, Pvh 6160 Block",
+      "based_on": "12\" Celestion speakers, EVH 5150-III 4x12 cab"
+    },
+    {
+      "name": "4x12 5153 STEALTH",
+      "used_with": "Fas Brootalz",
+      "based_on": "EVH 5150III Stealth cab, 12\" Celestion G12 EVH 20W speakers"
+    },
+    {
+      "name": "4x12 CITRUS",
+      "used_with": "Citrus A30 Clean, Citrus Rv50",
+      "based_on": "12\" Celestion V30 speakers, Orange 4x12 cab"
+    },
+    {
+      "name": "4x12 FRIEDMAN GB",
+      "used_with": "Archean, Cameron Ccv 1A, Dirty Shirley 1, Fas Express, Fas Wreck, Friedman Small Box",
+      "based_on": "12\" Celestion greenback speakers, Friedman 4x12 cab"
+    },
+    {
+      "name": "4x12 FRIEDMAN V30",
+      "used_with": "Bogfish Brown, Brit Afs100 1, Brit Super, Ca3+ Clean, Cornfed M50, Euro Blue",
+      "based_on": "12\" Celestion V30 speakers, Friedman 4x12 cab"
+    },
+    {
+      "name": "4x12 LERXST",
+      "used_with": "Brit Silver, Hipower Brilliant, Spawn Nitrous 1",
+      "based_on": "12\" Celestion speakers (greenbacks?), Lerxst 4x12 cab"
+    },
+    {
+      "name": "4x12 RECTO SLANT",
+      "based_on": "12\" speakers, slanted 4x12 MESA Rectifier cab"
+    },
+    {
+      "name": "4x12 RECTO STRAIGHT",
+      "used_with": "Angle Severe 1, Das Metall, Dizzy V4 Blue 2, Energyball, Euro Uber, Fas Modern",
+      "based_on": "12\" speakers, straight 4x12 MESA Rectifier cab"
+    },
+    {
+      "name": "4x12 RUMBLE EV12L",
+      "used_with": "Bludojai Clean, Ods-100 Clean, Ods-100 Ford, Two Stone J35",
+      "based_on": "12\" EV- 12L speakers, Dumble 4x12 cab"
+    },
+    {
+      "name": "4x12 RUMBLE EV12S",
+      "used_with": "Fox Ods",
+      "based_on": "12\" EV- 12S speakers, Dumble 4x12 cab"
+    },
+    {
+      "name": "4x12 SOLO 100",
+      "used_with": "Solo 100 Clean, Solo 88 Clean",
+      "based_on": "12\" speakers, Soldano 4x12 cab"
+    },
+    {
+      "name": "4x12 USA MC90",
+      "used_with": "Triple Crest 2",
+      "based_on": "12\" Celestion (M)C90 speakers (like Celestion Classic Lead 80), '80s MESA 4x12 metal grille (Cliff's Boogie)"
+    },
+    {
+      "name": "8x10 SV BASS",
+      "used_with": "Sv Bass 1",
+      "based_on": "10\" speakers, Ampeg SVT bass cab"
+    },
+    {
+      "name": "1x12 BLANKENSHIP"
+    },
+    {
+      "name": "1x12 BRIT JM T652 PRE-ROLA"
+    },
+    {
+      "name": "1x12 CITRUS"
+    },
+    {
+      "name": "1x12 CLASS-A 15W"
+    },
+    {
+      "name": "1x12 SUHR ACE50"
+    },
+    {
+      "name": "2x12 CITRUS JR CV30"
+    },
+    {
+      "name": "2x12 CLASS-A 30W PRE-ROLA"
+    },
+    {
+      "name": "2x12 MATCHBOX D-30 25W"
+    },
+    {
+      "name": "2x12 MATCHBOX D-30 30W"
+    },
+    {
+      "name": "4x12 1960B CREAMBACK"
+    },
+    {
+      "name": "4x12 1960B T1221 PRE-ROLA"
+    },
+    {
+      "name": "4x12 1960B T75"
+    },
+    {
+      "name": "4x12 CITRUS 1970s"
+    },
+    {
+      "name": "1x12 JM G12H PRE-ROLA"
+    },
+    {
+      "name": "1x12 MR Z G12H"
+    },
+    {
+      "name": "2x12 DSL K100"
+    },
+    {
+      "name": "2x12 JAZZ 120"
+    },
+    {
+      "name": "4x10 1965B G10L"
+    },
+    {
+      "name": "4x12 BASKETWEAVE T1511"
+    },
+    {
+      "name": "4x12 UBER T75"
+    },
+    {
+      "name": "4x12 UBER V30"
+    }
+  ]
+}

@@ -1,0 +1,466 @@
+{
+ "schema": 1,
+ "kind": "drive",
+ "sources": [
+  "Yek's Guide to the Fractal Audio Drive Models, July 2022 (factual fields only)"
+ ],
+ "fields": {
+  "name": "Model name as shown by the unit",
+  "based_on": "Real pedal",
+  "controls": "Controls of the real pedal (Fractal parameter in brackets)",
+  "derived": "true = worked out from the model name"
+ },
+ "amps": [
+  {
+   "name": "Rat Distortion",
+   "based_on": "Pro Co RAT",
+   "controls": "Distortion (Distortion), Filter (Filter), Volume (Level), plus additional controls on the FAT RAT"
+  },
+  {
+   "name": "PI Fuzz",
+   "based_on": "Electro-Harmonix Big Muff Pi",
+   "controls": "Volume (Level), Tone (Tone), Sustain (Sustain)"
+  },
+  {
+   "name": "Tube Drive 3-Knob",
+   "based_on": "Butler Tube Driver, 3-knob version",
+   "controls": "3-knob: Out Level (Level), EQ (Tone), Tube Drive (Drive) 4-knob: Out Level (Level), Hi EQ (Treble), Lo EQ (Bass), Tube Drive (Gain)",
+   "derived": true
+  },
+  {
+   "name": "Super OD",
+   "based_on": "BOSS SD-1 Super OverDrive",
+   "controls": "Level (Level), Tone (Tone), Drive (Drive)"
+  },
+  {
+   "name": "Treble Boost",
+   "based_on": "a treble boost circuit",
+   "controls": "Set (Drive)"
+  },
+  {
+   "name": "Mid Boost",
+   "based_on": "Fractal Audio custom model",
+   "controls": "n/a"
+  },
+  {
+   "name": "T808 OD",
+   "based_on": "Tube Screamers",
+   "controls": "Drive (Drive), Tone (Tone), Level (Level)"
+  },
+  {
+   "name": "Fat Rat",
+   "based_on": "Pro Co RAT",
+   "controls": "Distortion (Distortion), Filter (Filter), Volume (Level), plus additional controls on the FAT RAT"
+  },
+  {
+   "name": "T808 Mod",
+   "based_on": "Tube Screamers",
+   "controls": "Drive (Drive), Tone (Tone), Level (Level)"
+  },
+  {
+   "name": "Octave Distortion",
+   "based_on": "Tycobrahe Octavia",
+   "controls": "Volume (Level), Boost (Drive)"
+  },
+  {
+   "name": "Plus Distortion",
+   "based_on": "MXR Distortion +",
+   "controls": "Output (Level), Distortion"
+  },
+  {
+   "name": "Hard Fuzz",
+   "based_on": "Fractal Audio custom model",
+   "controls": "n/a"
+  },
+  {
+   "name": "FET Boost",
+   "based_on": "Fractal Audio custom model",
+   "controls": "n/a"
+  },
+  {
+   "name": "Tape Distortion",
+   "based_on": "the EQ curve of a reel-to-reel recorder",
+   "controls": "n/a"
+  },
+  {
+   "name": "Full OD",
+   "based_on": "Fulltone Full-Drive 2",
+   "controls": "Volume (Level), Tone (Tone), Overdrive (Drive), Boost on some models"
+  },
+  {
+   "name": "Blues OD",
+   "based_on": "Marshall Blues Breaker Mk1",
+   "controls": "Gain (Gain), Tone (Tone), Volume (Level)"
+  },
+  {
+   "name": "Shred Distortion",
+   "based_on": "Marshall Shredmaster",
+   "controls": "Gain (Gain), Bass (Bass), Contour (Contour), Treble (Treble), Volume (Level)"
+  },
+  {
+   "name": "M-Zone Distortion",
+   "based_on": "BOSS MT-2 Metal Zone",
+   "controls": "Level (Level), EQ (EQ), Distortion"
+  },
+  {
+   "name": "Bender Fuzz",
+   "based_on": "Sola Sound / Vox Tone Bender",
+   "controls": "Attack (Drive), Level"
+  },
+  {
+   "name": "BB Pre",
+   "based_on": "Xotic BB preamp",
+   "controls": "Gain (Drive), Volume (Level), Treble (Treble), Bass (Bass)"
+  },
+  {
+   "name": "Master Fuzz",
+   "based_on": "Maestro Fuzz-Tone FZ-1A",
+   "controls": "Volume (Level), Attack (Drive)"
+  },
+  {
+   "name": "Face Fuzz",
+   "based_on": "Dallas-Arbiter Fuzz Face",
+   "controls": "Volume (Level), Fuzz (Drive)"
+  },
+  {
+   "name": "Bit Crusher",
+   "based_on": "Fractal Audio custom model",
+   "controls": "n/a"
+  },
+  {
+   "name": "Eternal Love",
+   "based_on": "Lovepedal Eternity",
+   "controls": "Drive (Drive), Level (Level), Glass (Tone)"
+  },
+  {
+   "name": "Esoteric ACB",
+   "based_on": "Xotic AC Booster",
+   "controls": "Gain (Gain), Volume (Level), Treble (Treble), Bass (Bass)"
+  },
+  {
+   "name": "Esoteric RCB",
+   "based_on": "Xotic RC Booster V1",
+   "controls": "Gain (Gain), Volume (Level), Treble (Treble), Bass (Bass)"
+  },
+  {
+   "name": "Zen Master",
+   "based_on": "Hermida Zendrive",
+   "controls": "Vol (Level), Gain (Drive), Tone (Tone), Voice (Voice)"
+  },
+  {
+   "name": "Tube Drive 4-Knob",
+   "based_on": "Butler Tube Driver, 4-knob version",
+   "controls": "3-knob: Out Level (Level), EQ (Tone), Tube Drive (Drive) 4-knob: Out Level (Level), Hi EQ (Treble), Lo EQ (Bass), Tube Drive (Gain)",
+   "derived": true
+  },
+  {
+   "name": "FAS LED-Drive",
+   "based_on": "Fractal Audio custom model",
+   "controls": "n/a"
+  },
+  {
+   "name": "SDD Preamp",
+   "based_on": "preamp in Korg SDD-3000",
+   "controls": "Level (Level)"
+  },
+  {
+   "name": "FET Preamp",
+   "based_on": "Fractal Audio custom model",
+   "controls": "n/a"
+  },
+  {
+   "name": "Suhr Riot Ge (L)",
+   "based_on": "Suhr Riot, Ge diodes, switch left",
+   "controls": "Distortion, Level (Level), Tone (Tone), 3-way Voice switch",
+   "derived": true
+  },
+  {
+   "name": "Micro Boost",
+   "based_on": "MXR Micro Amp",
+   "controls": "Gain (Drive)"
+  },
+  {
+   "name": "FAS Boost",
+   "based_on": "Fractal Audio custom model",
+   "controls": "n/a"
+  },
+  {
+   "name": "Timothy Mid",
+   "based_on": "Paul Cochrane Timmy, clipping switch middle",
+   "controls": "Gain (Gain), Bass (Bass), Treble (Treble), Level, diode switch",
+   "derived": true
+  },
+  {
+   "name": "Shimmer Drive",
+   "based_on": "Fractal Audio custom model",
+   "controls": "n/a"
+  },
+  {
+   "name": "Blackglass 7K",
+   "based_on": "Darkglass Microtubes B7K",
+   "controls": "Blend (Mix), Level, Drive, EQ controls, Attack, Grunt",
+   "derived": true
+  },
+  {
+   "name": "Suhr Riot LED (R)",
+   "based_on": "Suhr Riot, LED diodes, switch right",
+   "controls": "Distortion, Level (Level), Tone (Tone), 3-way Voice switch",
+   "derived": true
+  },
+  {
+   "name": "Timothy Up",
+   "based_on": "Paul Cochrane Timmy, clipping switch up",
+   "controls": "Gain (Gain), Bass (Bass), Treble (Treble), Level, diode switch",
+   "derived": true
+  },
+  {
+   "name": "Tone of Kings",
+   "based_on": "Analog Man King of Tone",
+   "controls": "Volume (Level), Drive (Drive), Tone (Tone)"
+  },
+  {
+   "name": "Heartpedal 11",
+   "based_on": "Lovepedal OD11 / Amp Eleven",
+   "controls": "Level (Level), Drive (Drive), Bass (Bass Cut/Bass Response), Tone (Tone)"
+  },
+  {
+   "name": "Jam Ray",
+   "based_on": "Vemuram Jan Ray",
+   "controls": "Gain (Gain), Bass (Bass), Treble (Treble), Volume (Level), saturation trimmer inside"
+  },
+  {
+   "name": "Suhr Riot LED/Si (M)",
+   "based_on": "Suhr Riot, LED/Si diodes, switch middle",
+   "controls": "Distortion, Level (Level), Tone (Tone), 3-way Voice switch",
+   "derived": true
+  },
+  {
+   "name": "OD 250",
+   "based_on": "DigiTech DOD Overdrive Preamp 250",
+   "controls": "Gain (Drive), Level (Level)"
+  },
+  {
+   "name": "Timothy Down",
+   "based_on": "Paul Cochrane Timmy, clipping switch down",
+   "controls": "Gain (Gain), Bass (Bass), Treble (Treble), Level, diode switch",
+   "derived": true
+  },
+  {
+   "name": "TS9DX +",
+   "based_on": "Tube Screamers",
+   "controls": "Drive (Drive), Tone (Tone), Level (Level)"
+  },
+  {
+   "name": "Box o' Crunch",
+   "based_on": "MI Audio Crunch Box Distortion",
+   "controls": "Vol (Level), Tone (Tone), Gain (Distortion), internal Presence control in later versions"
+  },
+  {
+   "name": "OD 250 Gray",
+   "based_on": "DigiTech DOD Overdrive Preamp 250, gray version",
+   "controls": "Gain (Drive), Level (Level)",
+   "derived": true
+  },
+  {
+   "name": "Horizon Precision Drive",
+   "based_on": "Horizon Devices Precision Drive",
+   "controls": "6-position Attack switch (Attack), Volume (Level), Bright (Bright), Drive (Drive), Gate"
+  },
+  {
+   "name": "Compulsion Distortion LP",
+   "based_on": "LP mode",
+   "controls": "Volume (Level), Drive (Drive), Tone (Tone), Low Peak/High Peak switch (modeled separately)",
+   "derived": true
+  },
+  {
+   "name": "Hoodoo Drive",
+   "based_on": "Voodoo Lab OverDrive",
+   "controls": "Gain (Gain), Volume (Level)"
+  },
+  {
+   "name": "Compulsion Distortion HP",
+   "based_on": "HP mode",
+   "controls": "Volume (Level), Drive (Drive), Tone (Tone), Low Peak/High Peak switch (modeled separately)",
+   "derived": true
+  },
+  {
+   "name": "TS9DX Hot",
+   "based_on": "Ibanez TS9DX Turbo Tube Screamer, Hot mode",
+   "controls": "Drive (Drive), Tone (Tone), Level (Level)",
+   "derived": true
+  },
+  {
+   "name": "DS1 Distortion",
+   "based_on": "BOSS DS-1 Distortion",
+   "controls": "Tone (Tone), Level (Level), Distortion",
+   "derived": true
+  },
+  {
+   "name": "DS1 Distortion Mod",
+   "based_on": "BOSS DS-1 Distortion, modded version",
+   "controls": "Tone (Tone), Level (Level), Distortion",
+   "derived": true
+  },
+  {
+   "name": "MCMLXXXI Drive",
+   "based_on": "1981 Inventions DRV",
+   "controls": "Drv (Drive), Cut (Tone), Vol (Level)",
+   "derived": true
+  },
+  {
+   "name": "Sonic Drive",
+   "based_on": "Ibanez SD-9 Sonic Drive",
+   "controls": "Distortion, Tone (Tone), Level (Level)"
+  },
+  {
+   "name": "Valve Screamer VS9",
+   "based_on": "Ibanez Tube Screamer TS9",
+   "controls": "Drive (Drive), Tone (Tone), Level (Level)"
+  },
+  {
+   "name": "Maxoff 808",
+   "based_on": "Maxon OD808 Overdrive",
+   "controls": "Overdrive (Drive), Tone (Tone), Balance (Level)"
+  },
+  {
+   "name": "Klone Chiron",
+   "based_on": "Klon Centaur",
+   "derived": true
+  },
+  {
+   "name": "Esoteric Bass RCB",
+   "based_on": "Xotic Bass RC Booster",
+   "controls": "Gain (Gain), Volume (Level), Treble (Treble), Bass (Bass)",
+   "derived": true
+  },
+  {
+   "name": "BB Pre AT",
+   "based_on": "Xotic BB Preamp AT (Andy Timmons)",
+   "controls": "Gain (Drive), Volume (Level), Treble (Treble), Bass (Bass)",
+   "derived": true
+  },
+  {
+   "name": "Griddle Cake",
+   "based_on": "Crowther Audio Hot Cake",
+   "derived": true
+  },
+  {
+   "name": "OD-One Overdrive",
+   "based_on": "BOSS OD-1 OverDrive",
+   "derived": true
+  },
+  {
+   "name": "Nobelium OVD-1",
+   "based_on": "Nobels ODR-1",
+   "derived": true
+  },
+  {
+   "name": "PI Fuzz - Triangle",
+   "based_on": "Electro-Harmonix Big Muff Pi, Triangle version",
+   "controls": "Volume (Level), Tone (Tone), Sustain (Sustain)",
+   "derived": true
+  },
+  {
+   "name": "PI Fuzz - Ram's Head",
+   "based_on": "Electro-Harmonix Big Muff Pi, Ram's Head version",
+   "controls": "Volume (Level), Tone (Tone), Sustain (Sustain)",
+   "derived": true
+  },
+  {
+   "name": "Colortone Booster",
+   "based_on": "Colorsound Power Boost",
+   "derived": true
+  },
+  {
+   "name": "Colortone OD",
+   "based_on": "Colorsound Overdriver",
+   "derived": true
+  },
+  {
+   "name": "PI Fuzz - Russian",
+   "based_on": "Electro-Harmonix Big Muff Pi, Russian version",
+   "controls": "Volume (Level), Tone (Tone), Sustain (Sustain)",
+   "derived": true
+  },
+  {
+   "name": "Super Fuzz",
+   "based_on": "Univox Super-Fuzz",
+   "derived": true
+  },
+  {
+   "name": "Tube Drive 5-Knob",
+   "based_on": "Butler Tube Driver, 5-knob version",
+   "controls": "3-knob: Out Level (Level), EQ (Tone), Tube Drive (Drive) 4-knob: Out Level (Level), Hi EQ (Treble), Lo EQ (Bass), Tube Drive (Gain)",
+   "derived": true
+  },
+  {
+   "name": "Angry Chuck",
+   "based_on": "JHS Angry Charlie",
+   "derived": true
+  },
+  {
+   "name": "PI Fuzz - Bass",
+   "based_on": "Electro-Harmonix Bass Big Muff Pi",
+   "controls": "Volume (Level), Tone (Tone), Sustain (Sustain)",
+   "derived": true
+  },
+  {
+   "name": "NoAmp Bass DI",
+   "based_on": "Tech 21 SansAmp Bass Driver DI",
+   "derived": true
+  },
+  {
+   "name": "NoAmp Bass Pre",
+   "based_on": "Tech 21 SansAmp bass preamp",
+   "derived": true
+  },
+  {
+   "name": "Swedish Metal",
+   "based_on": "BOSS HM-2 Heavy Metal",
+   "derived": true
+  },
+  {
+   "name": "Gauss Drive",
+   "based_on": "Mesa/Boogie Flux-Drive overdrive pedal"
+  },
+  {
+   "name": "Guardian Photon Speed",
+   "based_on": "Greer Amps Lightspeed Organic Overdrive pedal"
+  },
+  {
+   "name": "Integral Pre",
+   "based_on": "TC Electronic Integrated Preamp pedal"
+  },
+  {
+   "name": "Bosom Boost",
+   "based_on": "Friedman Buxom Boost pedal"
+  },
+  {
+   "name": "MOSFET Distortion",
+   "based_on": "Ibanez MT10 Mostortion pedal"
+  },
+  {
+   "name": "Royal Bass DI",
+   "based_on": "Noble Bass Preamp DI",
+   "controls": "Modified with more gain so it can be overdriven; Drive at 5.00 matches the real preamp. Adjustable Low Cut instead of the original's switch."
+  },
+  {
+   "name": "77 Custom OD",
+   "based_on": "MXR M77 Custom Badass Overdrive"
+  },
+  {
+   "name": "Paradigm Shifter",
+   "based_on": "Barber Electronics Gain Changer (not confirmed by Fractal)",
+   "controls": "Fractal's release notes name no pedal. Forum members identified it as the Barber Gain Changer, and a moderator linked to it."
+  },
+  {
+   "name": "Sunrise Splendor Hi-Cut",
+   "based_on": "JHS Morning Glory transparent overdrive",
+   "controls": "The Morning Glory with its Hi-Cut switch engaged."
+  },
+  {
+   "name": "Sunrise Splendor",
+   "based_on": "JHS Morning Glory transparent overdrive"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+[package]
+name = "fractal-sysex"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Minimal SysEx helpers for Fractal Audio Axe-Fx III / FM9 / FM3"
+
+[dependencies]

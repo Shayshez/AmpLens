@@ -1,0 +1,10 @@
+[package]
+name = "fractal-probe"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Command-line MIDI monitor and query tool for Fractal units"
+
+[dependencies]
+fractal-sysex = { path = "../fractal-sysex" }
+midir = "0.10"

@@ -1,0 +1,191 @@
+// AmpLens - created by Shay Shezifi (https://synthesis.guru). MIT License.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod db;
+mod engine;
+mod photos;
+
+use engine::{AppState, Settings, Shared};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_opener::OpenerExt;
+
+fn config_dir(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_config_dir().ok()
+}
+
+fn load_settings(app: &AppHandle) -> Settings {
+    config_dir(app)
+        .and_then(|d| std::fs::read_to_string(d.join("settings.json")).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+fn save_settings(app: &AppHandle, s: &Settings) {
+    if let Some(d) = config_dir(app) {
+        let _ = std::fs::create_dir_all(&d);
+        if let Ok(t) = serde_json::to_string_pretty(s) {
+            let _ = std::fs::write(d.join("settings.json"), t);
+        }
+    }
+}
+
+#[tauri::command]
+fn get_state(shared: State<Arc<Shared>>) -> AppState {
+    shared.state.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn get_settings(shared: State<Arc<Shared>>) -> Settings {
+    shared.settings.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn set_settings(app: AppHandle, shared: State<Arc<Shared>>, settings: Settings) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_always_on_top(settings.always_on_top);
+    }
+    save_settings(&app, &settings);
+    *shared.settings.lock().unwrap() = settings;
+}
+
+/// Read the models once (they are not polled, see engine.rs).
+#[tauri::command]
+fn refresh_models(shared: State<Arc<Shared>>) {
+    shared.refresh.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Put text on the clipboard (more reliable than the webview's clipboard API).
+#[tauri::command]
+fn copy_text(text: String) -> Result<(), String> {
+    arboard::Clipboard::new()
+        .and_then(|mut c| c.set_text(text))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn list_ports() -> Vec<String> {
+    engine::list_input_ports()
+}
+
+/// Folder where users can drop amps.user.json to add or correct entries.
+#[tauri::command]
+fn open_data_folder(app: AppHandle) {
+    if let Some(d) = config_dir(&app) {
+        let _ = std::fs::create_dir_all(&d);
+        let _ = app.opener().open_path(d.to_string_lossy(), None::<&str>);
+    }
+}
+
+fn photo_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    config_dir(app).ok_or_else(|| "No app data folder".to_string())
+}
+
+/// A photo the user added for this model, as a data: URL.
+#[tauri::command]
+fn get_user_photo(app: AppHandle, model: String) -> Option<String> {
+    photos::get(&photo_dir(&app).ok()?, &model)
+}
+
+/// Save a dropped/pasted image given as base64 or a data: URL.
+#[tauri::command]
+fn save_photo_data(app: AppHandle, model: String, data: String) -> Result<(), String> {
+    photos::save_base64(&photo_dir(&app)?, &model, &data)
+}
+
+/// Save an image from a link (dragged from a browser) or a file:// URL.
+#[tauri::command]
+async fn save_photo_url(app: AppHandle, model: String, url: String) -> Result<(), String> {
+    let dir = photo_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || photos::save_url(&dir, &model, &url))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn paste_photo(app: AppHandle, model: String) -> Result<(), String> {
+    let dir = photo_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || photos::paste(&dir, &model))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn set_no_photo(app: AppHandle, model: String) -> Result<(), String> {
+    photos::set_none(&photo_dir(&app)?, &model)
+}
+
+#[tauri::command]
+fn list_user_photos(app: AppHandle) -> Vec<String> {
+    photo_dir(&app).map(|d| photos::list(&d)).unwrap_or_default()
+}
+
+#[derive(serde::Serialize)]
+struct ModelRow {
+    model: String,
+    /// Name of the matching data entry (photo pack and notes are keyed by it too).
+    entry: Option<String>,
+    based_on: Option<String>,
+    used_with: Option<String>,
+}
+
+/// Every model of one kind ("amp", "drive", "cab") the unit has, alphabetical.
+#[tauri::command]
+fn get_models(shared: State<Arc<Shared>>, kind: Option<String>) -> Vec<ModelRow> {
+    let kind = kind.as_deref().and_then(db::Kind::parse).unwrap_or(db::Kind::Amp);
+    let cat = shared.db.get(kind);
+    let mut names = cat.types.clone();
+    names.sort_by_key(|n| n.to_lowercase());
+    names
+        .into_iter()
+        .map(|model| {
+            let info = cat.lookup(&model);
+            let get = |k: &str| info.as_ref().and_then(|i| i.get(k)).and_then(|v| v.as_str()).map(String::from);
+            ModelRow { entry: get("name"), based_on: get("based_on"), used_with: get("used_with"), model }
+        })
+        .collect()
+}
+
+#[tauri::command]
+fn remove_user_photo(app: AppHandle, model: String) {
+    if let Ok(d) = photo_dir(&app) {
+        photos::remove(&d, &model);
+    }
+}
+
+#[tauri::command]
+fn open_link(app: AppHandle, url: String) {
+    if url.starts_with("https://") {
+        let _ = app.opener().open_url(url, None::<&str>);
+    }
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let settings = load_settings(&handle);
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.set_always_on_top(settings.always_on_top);
+            }
+            let cfg = config_dir(&handle);
+            let shared = Arc::new(Shared {
+                refresh: std::sync::atomic::AtomicBool::new(false),
+                settings: Mutex::new(settings),
+                state: Mutex::new(AppState::default()),
+                db: db::Catalogs::load(cfg.as_deref()),
+            });
+            app.manage(shared.clone());
+            engine::start(handle, shared);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_state, get_settings, set_settings, list_ports, open_data_folder, open_link,
+            get_user_photo, save_photo_data, save_photo_url, paste_photo, remove_user_photo,
+            set_no_photo, list_user_photos, get_models, refresh_models, copy_text
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running AmpLens");
+}

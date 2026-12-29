@@ -1,0 +1,47 @@
+{
+ "Dynamic 1": {
+  "name": "Shure SM57",
+  "photo": "mic29.jpg",
+  "notes": [
+   "Multipurpose dynamic microphone. Probably most commonly used microphone for electric guitars. Aggressive upper mids, cuts through the mix",
+   "“While the SM57 is harsh on its own that extra brightness is useful when blending mics. Yes, I prefer the SM7 on its own but the SM57 is ubiquitous in studios when blending 2+ mics”",
+   "Work it up close for proximity effect & off-axis to tame the aggressive upper mids",
+   "Mix with 121 for the beef & bite",
+   "Starting point: CapEdge 0.5”",
+   "Alt Starting Point: CapEdgeOffAxis 1”"
+  ]
+ },
+ "Dynamic 2": {
+  "name": "Sennheiser MD 421 II",
+  "photo": "mic45.jpg",
+  "notes": [
+   "Classic dynamic microphone. Wider frequency range than SM57 & sometimes used to complement it (Petrucci)",
+   "Edgier upper mids for cutting through mix",
+   "Starting point: CapEdge 0.5”",
+   "Alt Starting Point: CapOffAxis 0” or Cone 3”"
+  ]
+ },
+ "Condenser": {
+  "name": "Neumann U87",
+  "photo": "mic10.jpg",
+  "notes": [
+   "Expensive solid-state condenser microphone with a large diaphragm. Warm tone, popular in studios. Used for vocals, guitar & anything else",
+   "Starting point: CapEdge 2”",
+   "Alt Starting Point: CapEdge 3”"
+  ]
+ },
+ "Ribbon": {
+  "name": "Royer Labs R-121",
+  "photo": "mic8.jpg",
+  "notes": [
+   "Ribbon microphone",
+   "Very broad range & natural in-the-room tone",
+   "“Natural” unhyped upper mids & BIG proximity effect gives feel of listening to a guitar cab, in the room, off-axis",
+   "Picks up sound from two opposing sides (bi-directional), can use this to get more of recording space (room) in the sound",
+   "Mix with 57 for beef & bite",
+   "Mix with 421 for beef & bite, but with more cut & less upper midrange bite",
+   "Starting point: Cap 2”",
+   "Alt Starting Point: Cap 4”"
+  ]
+ }
+}

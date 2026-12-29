@@ -1,0 +1,2167 @@
+{
+  "schema": 1,
+  "kind": "amp",
+  "sources": [
+    "Essential Amplifier Library Guide v1 (Audio Freqs, May 2026) - factual fields only"
+  ],
+  "fields": {
+    "name": "Model name as shown by the Fractal unit",
+    "based_on": "Real amplifier the model is based on",
+    "original_cab": "Cab used with the real amp",
+    "dynacab": "Suggested DynaCab",
+    "controls": "Front-panel controls of the real amp",
+    "preamp_tubes": "Preamp tubes",
+    "power_tubes": "Power tubes",
+    "tonestack": "Tonestack location (PRE/POST)",
+    "image": "Optional: path under ui/img/amps/ or https URL",
+    "links": "Optional: list of {title, url}",
+    "derived": "true = worked out from the model name, not yet checked against a source"
+  },
+  "amps": [
+    {
+      "name": "5F1 TWEED CHAMPLIFIER",
+      "based_on": "Narrow-panel Fender Tweed Champ, 5F1",
+      "original_cab": "1x6\"or 8\" Alnico (Jensen P8T/Oxford 8EV)",
+      "dynacab": "1x8 5F1 Tweed",
+      "controls": "Volume (Drive)",
+      "preamp_tubes": "12AX7A Syl",
+      "power_tubes": "6V6",
+      "tonestack": "PRE",
+      "aliases": [
+        "5F1 Tweed"
+      ]
+    },
+    {
+      "name": "5F1 TWEED EC CHAMPLIFIER",
+      "based_on": "2011 Fender EC Vibro-Champ",
+      "original_cab": "Fender 1x8",
+      "dynacab": "1x8 5F1 Tweed",
+      "controls": "Volume, Tremolo effect",
+      "power_tubes": "6V6",
+      "tonestack": "PRE",
+      "aliases": [
+        "5F1 Tweed EC"
+      ]
+    },
+    {
+      "name": "5F8 TWEED BRIGHT",
+      "based_on": "Keith Urban's '59 narrow-panel, high-power Fender Tweed Twin, 5F8, Bright channel",
+      "original_cab": "Fender 2x12 P12N, Urban's cab: Two-Rocks",
+      "dynacab": "2x12 Double Verb"
+    },
+    {
+      "name": "5F8 TWEED JUMPED",
+      "based_on": "Urban's '59 Fender Tweed Twin, 5F8, Jumpered chnls"
+    },
+    {
+      "name": "5F8 TWEED NORMAL",
+      "based_on": "Urban's '59 Fender Tweed Twin, 5F8, Normal channel"
+    },
+    {
+      "name": "6G4 SUPER",
+      "based_on": "60s Fender Super Amp 6G4, Brownface",
+      "original_cab": "Jensen 2x10\"",
+      "dynacab": "2x10 Super 6G4",
+      "controls": "Volume (Drive), Bass, Treble, Presence",
+      "preamp_tubes": "12AX7A Syl",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "6G12 CONCERT",
+      "based_on": "'60 Fender Concert 6G12, brownface, Vibrato channel",
+      "original_cab": "Fender 4x10 (Jensen)",
+      "dynacab": "4x10 Bassguy RI",
+      "controls": "Vol, Bass, Treble, Presence",
+      "preamp_tubes": "7025 (12AX7A Syl)",
+      "power_tubes": "6L6/5881",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "'59 BASSGUY BRIGHT",
+      "based_on": "'59 narrow-panel Fender Tweed Bassman 5F6A, Bright",
+      "original_cab": "Fender 4x10 Jensens",
+      "dynacab": "4x10 Bassguy RI",
+      "controls": "Presence, Bass, Middle, Treble & Volume (Drive)",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6/5881",
+      "tonestack": "POST"
+    },
+    {
+      "name": "'59 BASSGUY JUMPED",
+      "based_on": "'59 Fender Tweed Bassman 5F6A, jumpered chnls"
+    },
+    {
+      "name": "'59 BASSGUY NORMAL",
+      "based_on": "'59 Fender Tweed Bassman 5F6A, Normal channel"
+    },
+    {
+      "name": "'59 BASSGUY RI JUMPED",
+      "based_on": "Fender '59 Bassman Reissue, jumpered channels",
+      "original_cab": "Fender 4x10 Jensens",
+      "dynacab": "4x10 Bassguy RI",
+      "controls": "Volume Normal/Bright, Bass, Middle, Treble, Presence"
+    },
+    {
+      "name": "'65 BASSGUY BASS",
+      "based_on": "'65 blackface Fender Bassman, AB165, Bass channel",
+      "original_cab": "2x12\" Jensens",
+      "dynacab": "2x12 65 Bassguy",
+      "controls": "Volume, Treble, Bass",
+      "preamp_tubes": "7025 (12AX7A Syl)",
+      "power_tubes": "6L6/5881",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "'65 BASSGUY NORMAL",
+      "based_on": "'65 blackface Fender Bassman, AB165, Normal channel"
+    },
+    {
+      "name": "1959SLP JUMPED",
+      "based_on": "100w Marshall Superlead Plexi '59 RI, jumpered chnls",
+      "original_cab": "Marshall 4x12 (G12M, G12H)",
+      "dynacab": "4x12 1960TV",
+      "controls": "Vol Normal/Treble, Bass, Mid, Treble, Presence",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "1959SLP NORMAL",
+      "based_on": "100W Marshall Super Lead Plexi 1959 RI, Normal chnl"
+    },
+    {
+      "name": "1959SLP TREBLE",
+      "based_on": "100w Marshall Super Lead Plexi '59 RI, Treble channel"
+    },
+    {
+      "name": "1987X JUMPED",
+      "based_on": "50w Marshall 1987X reissue, jumpered channels",
+      "original_cab": "Marshall 4x12 (G12M, G12H)",
+      "dynacab": "4x12 1960TV",
+      "controls": "Volume Normal/Treble, Bass, Mid, Treble, Presence",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "1987X NORMAL",
+      "based_on": "50W Marshall 1987X RI, Normal channel"
+    },
+    {
+      "name": "1987X TREBLE",
+      "based_on": "50W Marshall 1987X RI, Treble channel"
+    },
+    {
+      "name": "5153 100W BLUE",
+      "based_on": "EVH 5150 III blue channel (crunch)",
+      "original_cab": "Celestion G12EVHs"
+    },
+    {
+      "name": "5153 100W GREEN",
+      "based_on": "EVH 5150 III Green channel (clean)"
+    },
+    {
+      "name": "5153 100W RED",
+      "based_on": "EVH 5150 III Red channel (lead)"
+    },
+    {
+      "name": "5153 100W STEALTH BLUE",
+      "based_on": "EVH 5150III 100S 100W (blue chnl)",
+      "original_cab": "5150 4x12, 2x12 (G12H, G12EVH)",
+      "controls": "Gain, Low, Mid, High, Vol, Presence, Reso/Depth",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "5153 100W STEALTH GREEN",
+      "based_on": "EVH 5150III 100S 100W (green channel)"
+    },
+    {
+      "name": "5153 100W STEALTH RED",
+      "based_on": "EVH 5150III 100S 100W (red channel)"
+    },
+    {
+      "name": "5153 50W BLUE",
+      "based_on": "50w EVH 5150-III (blue channel)",
+      "controls": "Gain, Low, Mid, High, Vol, Presence, Reso/Depth"
+    },
+    {
+      "name": "AC-20 12AX7 BASS",
+      "based_on": "Morgan AC20 Deluxe, Bass model",
+      "original_cab": "Morgan 1x12 (G12 Alnico Blue)",
+      "dynacab": "1x12 AC20",
+      "controls": "Vol, Cut, Sun/Moon (Bright), Brilliance (Bass Cut)",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL84",
+      "tonestack": "POST"
+    },
+    {
+      "name": "AC-20 12AX7 TREBLE",
+      "based_on": "Morgan AC20 Deluxe, 12AX7, Treble"
+    },
+    {
+      "name": "AC-20 EF86 BASS",
+      "based_on": "Morgan AC20 Deluxe, EF86 Bass",
+      "preamp_tubes": "EF86"
+    },
+    {
+      "name": "AC-20 EF86 TREBLE",
+      "based_on": "Morgan AC20 Deluxe, EF86 Treble",
+      "preamp_tubes": "EF86"
+    },
+    {
+      "name": "ANGLE SEVERE 1",
+      "based_on": "Engl Savage 120, Ch 2 Contour off",
+      "original_cab": "Engl 4x12 (V30, V60)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Gain (input sensitivity), Lead (distortion), Lead Boost, Contour switch, B/M/T, MV, Presence, Depth Boost",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "6550",
+      "tonestack": "POST"
+    },
+    {
+      "name": "ANGLE SEVERE 2",
+      "based_on": "Engl Savage 120, Chnl 2 Contour on"
+    },
+    {
+      "name": "ARCHEAN",
+      "based_on": "100W PRS Archon (Lead chnl, bright off)",
+      "original_cab": "Celestion V-Type",
+      "dynacab": "4x12 Friedman GB",
+      "controls": "MV, Bass, Mid, Treble, Bright, Vol, Depth, Presence",
+      "preamp_tubes": "12AX7",
+      "power_tubes": "6L6",
+      "tonestack": "POST"
+    },
+    {
+      "name": "ARCHEAN BRIGHT",
+      "based_on": "100W PRS Archon (Lead Channel, bright on)"
+    },
+    {
+      "name": "ARCHEAN CLEAN",
+      "based_on": "100W PRS Archon (Lead Channel, bright on)"
+    },
+    {
+      "name": "ATOMICA HIGH",
+      "based_on": "Cameron Atomica (high gain input & add'l gain stage)",
+      "original_cab": "cab with G12H speakers",
+      "dynacab": "4x12 5153",
+      "controls": "Thump (Depth), Presence, B/M/T, MV, Gain (Drive), Edge (Bright), 3 Gain Voices",
+      "preamp_tubes": "12AX7A (JJ)",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "ATOMICA LOW",
+      "based_on": "Cameron Atomica (low gain input)"
+    },
+    {
+      "name": "BAND-COMMANDER",
+      "based_on": "'68 silverface Fender Bandmaster, blackface AB763 circuit, Vibrato channel model",
+      "original_cab": "Fender 2x12",
+      "dynacab": "2x12 65 Bassguy",
+      "controls": "Vol(Drive), Bright, Treble, Bass, Tremolo",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6/5881",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "BIG HAIR",
+      "based_on": "Custom model ('80s JCM800)",
+      "dynacab": "4x12 1960TV",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "BLANKENSHIP LEEDS",
+      "based_on": "Dweezil Zappa Blankenship Leeds 21",
+      "original_cab": "2x10, 1x12, 2x12 (G12M)",
+      "dynacab": "1x12 Div13 CJ11",
+      "controls": "Volume, Tone & tremolo",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL84",
+      "tonestack": "POST"
+    },
+    {
+      "name": "BLUDOJAI CLEAN",
+      "based_on": "Bludotone ECC83, clean channel, PAB off",
+      "original_cab": "Bludotone 1x12, 2x12 (G12-65, EVM)",
+      "dynacab": "4x12 Rumble EV12L",
+      "controls": "Volume, B/M/T, MV, Presence, Bright, Switchable PAB Bright: add sparkle, less obvious if Vol is up (often off) Mid: boosts midrange freqs for more gain (often off)",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "MID"
+    },
+    {
+      "name": "BLUDOJAI LEAD",
+      "based_on": "Bludotone Ojai, OD channel, PAB off",
+      "controls": "Clean model controls+OD Drive/level",
+      "tonestack": "POST"
+    },
+    {
+      "name": "BLUDOJAI LEAD PAB",
+      "based_on": "Bludotone Ojai, OD channel, PAB on",
+      "controls": "Clean controls+OD Drive/Level",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "BOGFISH BROWN",
+      "based_on": "Bogner Fish preamp (Brown channel)",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Volume (Drive), Treble, Middle, Bass, Master",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "BOGFISH STRATO",
+      "based_on": "Bogner Fish preamp (Strato channel)"
+    },
+    {
+      "name": "BRIT 800 2204 HIGH",
+      "based_on": "50W Marshall JCM800 2204, High sensitivity in",
+      "original_cab": "Marshall 4x12 (G12M, G12H, G12-75, V30)",
+      "dynacab": "4x12 1960TV",
+      "controls": "Preamp Vol, Bass, Mid, Treble, Presence, MV",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34/6550",
+      "tonestack": "POST"
+    },
+    {
+      "name": "BRIT 800 2204 LOW",
+      "based_on": "50w Marshall JCM800, 2204, low sensitivity input"
+    },
+    {
+      "name": "BRIT 800 2203 HIGH",
+      "based_on": "100W Marshall JCM 800 2203 JMP (high input)",
+      "original_cab": "Marshall 4x12 (G12M)",
+      "dynacab": "4x12 1960TV",
+      "controls": "Presence, Bass, Middle, Treble, MV, Preamp Vol",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34/6550"
+    },
+    {
+      "name": "BRIT 800 2203 LOW",
+      "based_on": "100W Marshall JCM 800 2203 JMP (low input)"
+    },
+    {
+      "name": "BRIT 800 #34",
+      "based_on": "50W Marshall JCM 800, Santiago #34 modifications"
+    },
+    {
+      "name": "BRIT 800 MOD",
+      "based_on": "50W Marshall JCM 800 with mods",
+      "dynacab": "4x12 1960TV",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34/6550"
+    },
+    {
+      "name": "BRIT 800 STUDIO 20",
+      "based_on": "Marshall Studio Classic SC20H",
+      "dynacab": "4x12 1960TV",
+      "controls": "Presence, Bass, Middle, Treble, Master, Preamp Vol",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34/6550"
+    },
+    {
+      "name": "BRIT AFS100 1",
+      "based_on": "Marshall Slash AFD100 Signature Edition #76",
+      "original_cab": "Marshall 4x12 (V30)",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Gain (Drive), Bass, Middle, Treble, Presence, Master",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "6550/EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "BRIT AFS100 2",
+      "based_on": "Marshall Slash AFD100 AFD mode"
+    },
+    {
+      "name": "BRIT BROWN",
+      "based_on": "Custom model, Plexi \"Brown Sound\"",
+      "dynacab": "4x12 5153",
+      "power_tubes": "EL34"
+    },
+    {
+      "name": "BRIT JM45",
+      "based_on": "30w Marshall JTM 45",
+      "original_cab": "Marshall 4x12 (G12M, G12H)",
+      "dynacab": "4x12 1960TV",
+      "controls": "Vol Nrml/High Treble, Bass, Mid, Treble, Presence",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34/6L6/KT66",
+      "tonestack": "POST"
+    },
+    {
+      "name": "BRIT JM45 JUMPED",
+      "based_on": "30w Marshall JTM 45, jumpered channels"
+    },
+    {
+      "name": "BRIT JVM OD1 GREEN",
+      "based_on": "Marshall JVM410H, Green OD1 Channel",
+      "original_cab": "Marshall 4x12 G12T75",
+      "dynacab": "4x12 1960TV",
+      "controls": "MV, B/M/T, Gain (Drive), Presence, Reso (Depth)",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "BRIT JVM OD1 ORANGE",
+      "based_on": "Marshall JVM410H, Orange OD1 Channel"
+    },
+    {
+      "name": "BRIT JVM OD1 RED",
+      "based_on": "Marshall JVM410H, Red OD1 Channel"
+    },
+    {
+      "name": "BRIT JVM OD2 GREEN",
+      "based_on": "Marshall JVM410H, Green OD2 Channel"
+    },
+    {
+      "name": "BRIT JVM OD2 ORANGE",
+      "based_on": "Marshall JVM410H, Orange OD2 (even more gain)"
+    },
+    {
+      "name": "BRIT JVM OD2 RED",
+      "based_on": "Marshall JVM410H, Red OD2 Channel"
+    },
+    {
+      "name": "BRIT PRE",
+      "based_on": "Marshall JMP-1 preamp (OD Channel)",
+      "controls": "Volume, Gain, Bass, Middle, Treble, Presence",
+      "preamp_tubes": "ECC83",
+      "tonestack": "POST"
+    },
+    {
+      "name": "BRIT SILVER",
+      "based_on": "Marshall Silver Jubilee, Lead channel, Gain in",
+      "original_cab": "Marshall 4x12 V30",
+      "dynacab": "4x12 Lerxst",
+      "controls": "Presence, Bass, Mid, Treble, Gain, Master",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "BRIT SUPER",
+      "based_on": "Marshall AFD100, AFD mode (schematics only)",
+      "original_cab": "Marshall 4x12 (V30)",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Gain, Bass, Mid, Treble, Presence, MV, Depth",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "BUDDAH DUOMASTER",
+      "based_on": "Budda Twinmaster",
+      "original_cab": "1x12/1x15 Budda Phat 12/15",
+      "dynacab": "2x12 Double Verb",
+      "controls": "Bass, Treble, Volume",
+      "preamp_tubes": "12AX7A (Syl)"
+    },
+    {
+      "name": "CA3+ CLEAN",
+      "based_on": "Custom Audio Amplifiers 3+ SE preamp, Clean channel",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Gain, B/M/T, MV, Bright, Active tube EQ: Treble/Bass",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "EL34",
+      "tonestack": "PRE/POST"
+    },
+    {
+      "name": "CA3+ LEAD",
+      "based_on": "CAE 3+ SE preamp, Crunch channel"
+    },
+    {
+      "name": "CA3+ RHYTHM",
+      "based_on": "CAE 3+ SE preamp, Rhythm channel"
+    },
+    {
+      "name": "CAMERON CCV 1A",
+      "based_on": "Cameron CCV-100, Channel 1, less gain",
+      "dynacab": "4x12 Friedman GB",
+      "controls": "Punch (Reso/Depth), Presence, MV, B/M/T, Gain, Voicing, Dark, Gain Style (Jose Master gain/clip), Bright",
+      "preamp_tubes": "12AX7A (JJ)",
+      "power_tubes": "EL34",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "CAMERON CCV 1B",
+      "based_on": "Cameron CCV-100, Channel 1, more gain"
+    },
+    {
+      "name": "CAMERON CCV 2A",
+      "based_on": "Cameron CCV-100, Ch2, Brt1 L, Brt2 L, Gain Style L",
+      "tonestack": "POST",
+      "controls": "Punch (Reso/Depth), Presence, MV, Solo MV, B/M/T, 2 Gain, 3way Gain Style, 2 Bright switch, Drive switch"
+    },
+    {
+      "name": "CAMERON CCV 2B",
+      "based_on": "Cameron CCV-100, Ch 2, Brt1 L, Brt2 R, Gain Style L"
+    },
+    {
+      "name": "CAMERON CCV 2C",
+      "based_on": "Cameron CCV-100, Ch 2, Brt1 L, Brt2 R, Gain Style L"
+    },
+    {
+      "name": "CAMERON CCV 2D",
+      "based_on": "Cameron CCV-100, Ch2, Brt1 L, Brt2 R, Gain Style L"
+    },
+    {
+      "name": "CAPT HOOK 1A",
+      "based_on": "Hook Captain 34 Chnl 1, EQ Bypass off, Boost off",
+      "original_cab": "Hook 2x12 or 4x12 (V30, G12H, G12-65, WGS)",
+      "dynacab": "2x12 5153 Stealth",
+      "controls": "Gain, Level, B/M/T, EQ byp, Bright, Presence & Balls",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "PRE/POST"
+    },
+    {
+      "name": "CAPT HOOK 1B",
+      "based_on": "Hook Captain 34, Ch1, EQ Byp on(no B/M/T),Boost on"
+    },
+    {
+      "name": "CAPT HOOK 2A",
+      "based_on": "Hook Captain 34, Channel 2, Edge switch off",
+      "controls": "Gain, Level, B/M/T, Boost, Edge, Presence & Balls"
+    },
+    {
+      "name": "CAPT HOOK 2B",
+      "based_on": "Hook Captain 34, Channel 2, Edge on"
+    },
+    {
+      "name": "CAPT HOOK 3A",
+      "based_on": "Hook Captain 34, Channel 3, Edge switch off",
+      "controls": "Gain, Level, B/M/T, Boost, Edge, Presence & Balls"
+    },
+    {
+      "name": "CAPT HOOK 3B",
+      "based_on": "Hook Captain 34, Channel 3, Edge on"
+    },
+    {
+      "name": "CAR AMBLER",
+      "based_on": "Carr Rambler",
+      "original_cab": "Carr 1x12 (Eminence Elsinore)",
+      "dynacab": "1x12 Car Ambler",
+      "controls": "Vol, B/M/T, Tremolo",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "CAROL-ANN OD-2",
+      "based_on": "Carol-Ann OD-2",
+      "original_cab": "EV-12L, Classic Lead 80, Scholz",
+      "dynacab": "1x12 Scholz",
+      "controls": "MV, PreGain, Drive, Bass, Mid, Treble, Presence",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "POST"
+    },
+    {
+      "name": "CAROL-ANN TRIPTIK CLASSIC",
+      "based_on": "Carol-Ann Triptik 50w, Classic Channel",
+      "original_cab": "Carol-Ann 1x12 (Scholz Classic)",
+      "dynacab": "1x12 Scholz",
+      "controls": "Input Level, Drive, B/M/T, Presence, MV, C/M voice",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "CAROL-ANN TRIPTIK CLEAN",
+      "based_on": "Carol-Ann Triptik 50w, Clean Channel"
+    },
+    {
+      "name": "CAROL-ANN TRIPTIK MODERN",
+      "based_on": "Carol-Ann Triptik 50w, Modern Channel"
+    },
+    {
+      "name": "CAROL-ANN TUCANA CLEAN",
+      "based_on": "Carol-Ann Tucana 3, Clean Channel",
+      "original_cab": "G12M, Classic Lead 80, Scholz",
+      "dynacab": "1x12 Scholz",
+      "controls": "Input Level, Bass, Mid, Treble, Master, Presence",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "KT88",
+      "tonestack": "POST"
+    },
+    {
+      "name": "CAROL-ANN TUCANA LEAD",
+      "based_on": "Carol-Ann Tucana 3, Lead Channel",
+      "controls": "Input Level, Bass, Mid, Treble, Gain, MV, Presence"
+    },
+    {
+      "name": "CITRUS A30 CLEAN",
+      "based_on": "Orange AD30HTC, Clean channel",
+      "original_cab": "Orange 2x12 (V30)",
+      "dynacab": "4x12 Citrus",
+      "controls": "Gain, Master, Bass, Mid, Treble",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL84",
+      "tonestack": "POST"
+    },
+    {
+      "name": "CITRUS A30 DIRTY",
+      "based_on": "Orange AD30HTC, Dirty channel (2)"
+    },
+    {
+      "name": "CITRUS BASS 200",
+      "based_on": "Orange AD200B bass amp",
+      "original_cab": "Orange bass cab",
+      "dynacab": "1x15 Heart Key",
+      "controls": "Volume, Gain, Bass, Middle, Treble",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "6550",
+      "tonestack": "POST"
+    },
+    {
+      "name": "CITRUS RV50",
+      "based_on": "Orange Rockerverb 50 MkII, Dirty channel",
+      "original_cab": "Orange 4x12 (V30)",
+      "dynacab": "4x12 Citrus",
+      "controls": "Vol, Gain, B/M/T",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "CITRUS TERRIER",
+      "based_on": "Orange Tiny Terror",
+      "original_cab": "Orange 1x12/2x12 (G12H)",
+      "dynacab": "2x12 Texas Star",
+      "controls": "Vol, Gain, Tone",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL84"
+    },
+    {
+      "name": "CLASS-A 15W TB",
+      "based_on": "Vox AC15 Top Boost",
+      "original_cab": "Vox 1x12 (G12M/Alnico)",
+      "dynacab": "1x12 AC20",
+      "controls": "Vol, Cut, Bass, Treble",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL84",
+      "tonestack": "POST"
+    },
+    {
+      "name": "CLASS-A 30W",
+      "based_on": "Vox AC-30, AC30HW head, Normal channel",
+      "original_cab": "Vox 2x12 (Alnico, G12M)",
+      "dynacab": "2x12 Class-A 30W",
+      "controls": "Vol (drive), Bright sw, Treble, Bass, Tone Cut (hi cut)",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL84",
+      "tonestack": "POST"
+    },
+    {
+      "name": "CLASS-A 30W BRIGHT",
+      "based_on": "Vox AC-30, possibly Bright channel of older Vox AC30"
+    },
+    {
+      "name": "CLASS-A 30W BRILLIANT",
+      "based_on": "Vox AC30HW, Normal, Matchbox D30 tonestack"
+    },
+    {
+      "name": "CLASS-A 30W HOT",
+      "based_on": "Vox AC30HW, Top Boost chnl, Hot mode (no tonestack)",
+      "controls": "Volume, Treble, Bass, Hot/Cool sw, Tone Cut, MV"
+    },
+    {
+      "name": "CLASS-A 30W TB",
+      "based_on": "Vox AC30HW, Top Boost channel Cool mode"
+    },
+    {
+      "name": "COMET 60",
+      "based_on": "Komet 60",
+      "original_cab": "Komet's 2x12 (Classic Lead 80)",
+      "dynacab": "2x12 Lead 80",
+      "controls": "Volume, B/M/T, Presence, Hi Cut",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "EL34",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "COMET CONCOURSE",
+      "based_on": "Komet Concorde",
+      "original_cab": "Komet's 2x12 has Classic Lead 80",
+      "dynacab": "2x12 Lead 80"
+    },
+    {
+      "name": "CORNFED M50",
+      "based_on": "Cornford MK50 II, OD channel",
+      "original_cab": "Cornford 4x12 (V30)",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Gain, OD, B/M/T, Vol, 2 MV, Presence, Resonance",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34/6L6",
+      "tonestack": "POST"
+    },
+    {
+      "name": "DAS METALL",
+      "based_on": "Diezel VH4 (schematics, not match)",
+      "original_cab": "Diezel 4x12 (V30, G12-100)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Gain, Vol, Bass, Mid, Treble, Pres(4k), Deep(80Hz)",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "6L6",
+      "tonestack": "POST"
+    },
+    {
+      "name": "DELUXE 6G3",
+      "based_on": "Fender Deluxe 6G3 Brownface, Bright channel",
+      "dynacab": "1x12 Deluxe Verb",
+      "controls": "Volume, Tone",
+      "preamp_tubes": "12AX7",
+      "power_tubes": "6V6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "DELUXE TWEED",
+      "based_on": "'59 Fender Tweed DLX, narrow-panel 5E3, Bright input",
+      "original_cab": "Fender 1x12 (Jensen P12R, C12N or Alnico Blue)",
+      "dynacab": "1x12 Deluxe Tweed",
+      "controls": "Vol (Drive), Tone (Treble)",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6V6",
+      "tonestack": "PRE",
+      "aliases": [
+        "Deluxe Tweed Bright"
+      ]
+    },
+    {
+      "name": "DELUXE TWEED JUMPED",
+      "based_on": "'57 narrow-panel Fender Tweed DLX 5E3, jumpered"
+    },
+    {
+      "name": "DELUXE VERB NORMAL",
+      "based_on": "'65 Fender DLX Rvrb AB763, blackface, Normal chnl",
+      "original_cab": "Fender 1x12 & Jensen C12(K), EVM 12L, JBL D120 Or Fender 2x10 & Jensen C10N, C10Q or 25W Alnico P10R",
+      "dynacab": "1x12 Deluxe Verb",
+      "controls": "Volume, Bass, Treble, Reverb effect",
+      "preamp_tubes": "7025 (12AX7A Syl)",
+      "power_tubes": "6V6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "DELUXE VERB VIBRATO",
+      "based_on": "'65 blackface Fender DLX Reverb, AB763, Vibrato chnl"
+    },
+    {
+      "name": "DIAMANTE FIRE",
+      "based_on": "22W Diamond Del Fuego",
+      "original_cab": "single GH12H, V30",
+      "dynacab": "1x12 Hot Kitty",
+      "controls": "Volume, Tone, Tremolo effect",
+      "preamp_tubes": "12AX7 (3)",
+      "power_tubes": "EL84 (2)",
+      "tonestack": "POST"
+    },
+    {
+      "name": "DIRTY SHIRLEY 1",
+      "based_on": "40W Friedman Dirty Shirley, current version",
+      "original_cab": "Friedman 4x12 (V30, G12M, G12-65, G12H)",
+      "dynacab": "4x12 Friedman GB",
+      "controls": "Gain (Drive), Master, Bass, Middle, Treble, Presence",
+      "preamp_tubes": "12AX7A (JJ)",
+      "power_tubes": "6L6/5881",
+      "tonestack": "POST"
+    },
+    {
+      "name": "DIRTY SHIRLEY 2",
+      "based_on": "40W Friedman Dirty Shirley, earlier version"
+    },
+    {
+      "name": "DIV/13 CJ",
+      "based_on": "Divided By 13 CJ 11",
+      "original_cab": "Div by 13 G12M",
+      "dynacab": "1x12 Div13 CJ11",
+      "controls": "Vol (Drive), Treble, Bass, MV, Mid Gain Boost",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6V6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "DIV/13 CJ BOOST",
+      "based_on": "Divided By 13 CJ11, Mid Gain Boost: On"
+    },
+    {
+      "name": "DIV/13 FT37 HIGH",
+      "based_on": "Divided By 13 FTR 37w, Ch1, Mid Gain Boost: On",
+      "original_cab": "Divided by 13 (G12H/Alnico)",
+      "dynacab": "2x12 Chiefman",
+      "controls": "Volume (Drive) Pull: Mid Gain Boost, Treble, Bass",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6V6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "DIV/13 FT37 LOW",
+      "based_on": "Divided By 13 FTR 37w, Low chnl 1, Mid Gain Boost off",
+      "controls": "Volume, Tone (aka Click, it clicks between settings)"
+    },
+    {
+      "name": "DIZZY V4 BLUE 2",
+      "based_on": "Diezel VH4, Diezel VH4 Blue, Crunch",
+      "original_cab": "Diezel 4x12 (V30, G12-100)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Gain, Vol, B/M/T, Presence (4k), Deep (80Hz)",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "6L6/KT77",
+      "tonestack": "POST"
+    },
+    {
+      "name": "DIZZY V4 BLUE 3",
+      "based_on": "Diezel VH4 Blue, Distortion/Mega"
+    },
+    {
+      "name": "DIZZY V4 BLUE 4",
+      "based_on": "Diezel VH4 Blue, Solo/Lead"
+    },
+    {
+      "name": "DIZZY V4 SILVER 2",
+      "based_on": "Diezel VH4 Silver, Crunch"
+    },
+    {
+      "name": "DIZZY V4 SILVER 3",
+      "based_on": "Diezel VH4 Silver, Distortion/Mega"
+    },
+    {
+      "name": "DIZZY V4 SILVER 4",
+      "based_on": "Diezel VH4 Silver, Solo/Lead"
+    },
+    {
+      "name": "DOUBLE VERB NORMAL",
+      "based_on": "'66 blackface Fender Twin Reverb AB763, Normal chnl",
+      "original_cab": "Fender 2x12 with original speakers",
+      "dynacab": "2x12 Double Verb",
+      "controls": "Volume, Bass, Middle, Treble, Bright switch",
+      "preamp_tubes": "7025 (12AX7A Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "DOUBLE VERB SILVERFACE",
+      "based_on": "'71 silverface Fender Twin Reverb",
+      "original_cab": "Fender 2x12, original speakers",
+      "dynacab": "2x12 Double Verb",
+      "controls": "B/M/T, Bright switch",
+      "preamp_tubes": "7025 (12AX7A Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "DOUBLE VERB VIBRATO",
+      "based_on": "1966 blackface Fender Twin Reverb, vibrato channel"
+    },
+    {
+      "name": "DWEEZIL'S BASSGUY",
+      "based_on": "Dweezil Zappa blackface '65 Fender Bassman AB165",
+      "original_cab": "Fender 2x12 (Oxford)",
+      "dynacab": "4x12 1960TV",
+      "controls": "Vol, Negative Fdbk, fixed Presence circuit (at 10)",
+      "preamp_tubes": "7025 (12AX7A Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "ENERGYBALL",
+      "based_on": "Engl Powerball, Lead channel",
+      "original_cab": "Engl 4x12 (V30, V60)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Gain, Lo/Hi Lead, Bass, Mid-Open/Mid-Focus, Treble, Open/Focused switch (boost 3-500Hz), Presence, Depth Punch",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "6L6",
+      "tonestack": "POST"
+    },
+    {
+      "name": "EURO BLUE",
+      "based_on": "Bogner Ecstasy 20th Anniv., Blue in Vintage mode",
+      "original_cab": "Bogner 2x12 or 4x12 (V30)",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Presence, Vol, B/M/T, Gain(Drive), 3-way Bright, Structure, Old/New, Excursion(Depth), Gain switch, Plexi Mode",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "6L6 (modeled) or EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "EURO BLUE MODERN",
+      "based_on": "Bogner Ecstasy 20th Anniv. Blue in Modern mode"
+    },
+    {
+      "name": "EURO RED",
+      "based_on": "Bogner Ecstasy 20th Anniv. Red in Vintage mode"
+    },
+    {
+      "name": "EURO RED MODERN",
+      "based_on": "Bogner Ecstasy 20th Anniv. Red in Modern mode"
+    },
+    {
+      "name": "EURO UBER",
+      "based_on": "Bogner Uberschall",
+      "original_cab": "Bogner 4x12 Uberkab (G12-T75 & V30)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Gain, Master, Bass, Middle, Treble, Presence",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34 (KT88 or 6L6 in real amp)",
+      "tonestack": "POST"
+    },
+    {
+      "name": "FAS 6160",
+      "based_on": "Custom Model (Peavey 5150)",
+      "dynacab": "4x12 5153",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "FAS BASS",
+      "based_on": "Custom model Bass Amp, active controls",
+      "dynacab": "1x15 Portabass",
+      "power_tubes": "6550"
+    },
+    {
+      "name": "FAS BROOTALZ",
+      "based_on": "Custom Aggro/High-gain Model (kinda like Angle Savage)",
+      "dynacab": "4x12 5153 Stealth",
+      "power_tubes": "6550"
+    },
+    {
+      "name": "FAS BROWN",
+      "based_on": "Custom Model, EVH Brown Sound",
+      "dynacab": "4x12 1960TV",
+      "power_tubes": "EL34"
+    },
+    {
+      "name": "FAS BUTTERY",
+      "based_on": "Custom FAS model (v1 Axe legacy)",
+      "dynacab": "2x12 Double Verb",
+      "power_tubes": "EL84"
+    },
+    {
+      "name": "FAS CLASS-A",
+      "based_on": "Custom Amp model",
+      "dynacab": "2x12 Class-A 30W",
+      "power_tubes": "EL84"
+    },
+    {
+      "name": "FAS CRUNCH",
+      "based_on": "Custom Ultimate British-sound amp model",
+      "dynacab": "4x12 1960TV",
+      "power_tubes": "EL34"
+    },
+    {
+      "name": "FAS EXPRESS",
+      "based_on": "Custom Modded Trainwreck Express model",
+      "dynacab": "4x12 Friedman GB",
+      "power_tubes": "EL34"
+    },
+    {
+      "name": "FAS HOT ROD",
+      "based_on": "Cliff's ideal modded Marshall model",
+      "dynacab": "4x12 1960TV",
+      "power_tubes": "EL34"
+    },
+    {
+      "name": "FAS LEAD 1",
+      "based_on": "Custom FAS Model",
+      "dynacab": "4x12 V30 5153 Stealth",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "FAS LEAD 2",
+      "based_on": "Custom Model, Hot-rod British lead sound",
+      "dynacab": "4x12 V30 5153 Stealth",
+      "power_tubes": "EL34"
+    },
+    {
+      "name": "FAS MODERN",
+      "based_on": "Custom Model, High gain hybrid tone",
+      "dynacab": "4x12 Recto Straight",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "FAS MODERN II",
+      "based_on": "Custom Model, Tighter Modern version",
+      "dynacab": "4x12 Recto Straight",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "FAS MODERN III",
+      "based_on": "Custom Model, Recto with tighter bass",
+      "dynacab": "4x12 Recto Straight",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "FAS RHYTHM",
+      "based_on": "Custom Model, Hybrid Marshall/MESA amp",
+      "dynacab": "4x12 1960TV",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "FAS SKULL CRUSHER",
+      "based_on": "Custom Model",
+      "dynacab": "4x12 Recto Straight",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "FAS STEALTH BLUE",
+      "based_on": "Custom Model, EVH 5153 Stealth, Blue channel",
+      "dynacab": "4x12 Recto Straight",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "FAS WRECK",
+      "based_on": "Custom, OG WRECKER 1 model",
+      "dynacab": "4x12 Friedman GB",
+      "power_tubes": "EL34"
+    },
+    {
+      "name": "FOX ODS",
+      "based_on": "Fuchs ODS 50",
+      "original_cab": "Fuchs 2x12 Eminence",
+      "dynacab": "4x12 Rumble EV12S",
+      "controls": "Gain, Input, Brite, Deep, MV, Accent (Presence)"
+    },
+    {
+      "name": "FOX ODS DEEP",
+      "based_on": "Fuchs OD Supreme 50, deep switch on"
+    },
+    {
+      "name": "FRIEDMAN BE 2010",
+      "based_on": "2010 Friedman BE-100 (possibly Marsha edition)",
+      "original_cab": "Friedman 4x12 (V30 &/or G12M)",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Vol I & II, Master, Bass, Middle, Treble, Presence",
+      "preamp_tubes": "12AX7A (JJ)",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "FRIEDMAN BE C45",
+      "based_on": "Friedman later BE-100, C45 switch engaged",
+      "power_tubes": "EL34"
+    },
+    {
+      "name": "FRIEDMAN BE V1",
+      "based_on": "Friedman later BE-100, voice: left"
+    },
+    {
+      "name": "FRIEDMAN BE V1 FAT",
+      "based_on": "Friedman later BE-100, voice: left, FAT switch on"
+    },
+    {
+      "name": "FRIEDMAN BE V2",
+      "based_on": "Friedman later BE-100, voice: middle (brightest)"
+    },
+    {
+      "name": "FRIEDMAN BE V3",
+      "based_on": "Friedman later BE-100, voice: right"
+    },
+    {
+      "name": "FRIEDMAN HBE 2010",
+      "based_on": "2010 Friedman BE-100, HBE (possibly Marsha edition)"
+    },
+    {
+      "name": "FRIEDMAN HBE C45",
+      "based_on": "Friedman later BE-100, C45 switch on, HBE mode"
+    },
+    {
+      "name": "FRIEDMAN HBE V1",
+      "based_on": "Friedman later BE-100, voice: left, HBE mode"
+    },
+    {
+      "name": "FRIEDMAN HBE V1 FAT",
+      "based_on": "Friedman later BE-100, voice: left, FAT on, HBE"
+    },
+    {
+      "name": "FRIEDMAN HBE V2",
+      "based_on": "Friedman later BE-100, voice: middle (brightest), HBE mode"
+    },
+    {
+      "name": "FRIEDMAN HBE V3",
+      "based_on": "Friedman later BE-100, voice: right, HBE mode"
+    },
+    {
+      "name": "FRIEDMAN SMALL BOX",
+      "based_on": "Friedman Smallbox, Channel 2 (high gain)",
+      "original_cab": "Friedman 3x12 (V30 &/or G12M)",
+      "dynacab": "4x12 Friedman GB",
+      "controls": "Gain, MV, Bass, Mid, Treble, Presence, Bright switch",
+      "preamp_tubes": "12AX7A (JJ)",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "FRYETTE D60 LESS",
+      "based_on": "Fryette Deliverance 60 Series II, less mode",
+      "original_cab": "Fryette 4x12 P50E (Fane F70G)",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Gain 1/2, MV, Bass, Middle, Treble, Presence, Depth",
+      "preamp_tubes": "12AX7A"
+    },
+    {
+      "name": "FRYETTE D60 MORE",
+      "based_on": "Fryette Deliverance 60 II, More (4 gain stages/more gain)"
+    },
+    {
+      "name": "GIBTONE SCOUT",
+      "based_on": "Gibson GA17RVT Scout",
+      "original_cab": "Gibson 1x10",
+      "dynacab": "1x10 BF Princetone",
+      "controls": "Volume (Drive), Trem",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6AQ5 (EL84)",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "HERBIE CH2+",
+      "based_on": "Diezel Herbert Channel 2+ (based on Marshall JC800)",
+      "original_cab": "Diezel 4x12 (V30, G12-K100)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Bass, Mid(1k), Treble, MV, Presence(>3k), Deep(120Hz)",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "KT66 or KT77",
+      "tonestack": "POST"
+    },
+    {
+      "name": "HERBIE CH2-",
+      "based_on": "Diezel Herbert, Channel 2- (based on Marshall Plexi)"
+    },
+    {
+      "name": "HERBIE CH3",
+      "based_on": "Diezel Herbert, Channel 3 (based on Diezel VH4)"
+    },
+    {
+      "name": "HERBIE MK3",
+      "based_on": "Diezel Herbert MK III, Channel 2+"
+    },
+    {
+      "name": "HIPOWER BRILLIANT",
+      "based_on": "1974 Hiwatt DR-103, Brilliant channel",
+      "original_cab": "Hiwatt 4x12 (Fane)",
+      "dynacab": "4x12 Lerxst",
+      "controls": "Volume, Master, Bass, Mid, Treble, Presence",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "MID"
+    },
+    {
+      "name": "HIPOWER JUMPED",
+      "based_on": "Hiwatt DR-103, jumpered channels"
+    },
+    {
+      "name": "HIPOWER NORMAL",
+      "based_on": "Hiwatt DR-103, Normal Channel"
+    },
+    {
+      "name": "HOT KITTY",
+      "based_on": "Bad Cat Hot Cat 30, Dirty",
+      "original_cab": "BadCat 1x12",
+      "dynacab": "1x12 Hot Kitty",
+      "controls": "Gain, MV, B/M/T, Level, Brilliance (HiCut), Edge",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "JAZZ 120",
+      "based_on": "Roland Jazz Chorus 120",
+      "original_cab": "Roland 2x12 (Silver Alnico)",
+      "dynacab": "2x12 Double Verb",
+      "controls": "Vol, B/M/T, Bright",
+      "power_tubes": "Transistor",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "JMPRE-1 CLEAN 1",
+      "based_on": "Marshall JMP-1 Preamp, Clean 1, bass shift off",
+      "dynacab": "4x12 1960TV",
+      "controls": "Vol, Gain, B/M/T, Presence, Bass shift, Depth, PA Presence",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "JMPRE-1 CLEAN 1 BASS SHIFT",
+      "based_on": "Marshall JMP-1 Preamp, Clean 1, bass shift on"
+    },
+    {
+      "name": "JMPRE-1 CLEAN 2",
+      "based_on": "Marshall JMP-1 Preamp, Clean 2, bass shift off"
+    },
+    {
+      "name": "JMPRE-1 CLEAN 2 BASS SHIFT",
+      "based_on": "Marshall JMP-1 Preamp, Clean 2, bass shift on"
+    },
+    {
+      "name": "JMPRE-1 OD1",
+      "based_on": "Marshall JMP-1 Preamp, OD1 mode, bass shift off"
+    },
+    {
+      "name": "JMPRE-1 OD1 BASS SHIFT",
+      "based_on": "Marshall JMP-1 Preamp, OD1 mode, bass shift on"
+    },
+    {
+      "name": "JMPRE-1 OD2",
+      "based_on": "Marshall JMP-1 Preamp, OD2 mode, bass shift off"
+    },
+    {
+      "name": "JMPRE-1 OD2 BASS SHIFT",
+      "based_on": "Marshall JMP-1 Preamp, OD2 mode, bass shift on"
+    },
+    {
+      "name": "JR BLUES",
+      "based_on": "Fender Blues Junior 15w",
+      "original_cab": "Fender 1x12 (Eminence, Jensen C12N, P12R)",
+      "dynacab": "1x12 Jr Blues",
+      "controls": "Vol, B/M/T, MV, Fat button",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL84",
+      "tonestack": "MID"
+    },
+    {
+      "name": "JR BLUES FAT",
+      "based_on": "Fender Blues Junior, Fat switch on"
+    },
+    {
+      "name": "JS410 CRUNCH ORANGE",
+      "based_on": "Satriani JVM410HJS, Crunch Orange (JCM 2203)",
+      "original_cab": "Marshall 4x12 (V30 & G12H)",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Vol, Gain, B/M/T, MV, Presence, Resonance, Mid-Shift",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "JS410 CRUNCH RED",
+      "based_on": "Marshall JVM410HJS, Crunch Red(modified JCM2203)"
+    },
+    {
+      "name": "JS410 LEAD GREEN",
+      "based_on": "Marshall JVM410H, Lead Green (OD1 on original JVM)"
+    },
+    {
+      "name": "JS410 LEAD ORANGE",
+      "based_on": "Marshall JVM410HJS, Lead Orange (more gain)"
+    },
+    {
+      "name": "JS410 LEAD RED",
+      "based_on": "Marshall JVM410HJS, Lead Red (even more gain)"
+    },
+    {
+      "name": "LEGEND 100",
+      "based_on": "Vai's Carvin Legacy VL100 Lead channel : Carvin 2x12/4x12 V30",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Presence, Treble(11k), Mid(650Hz), Bass(80Hz), Drive, Vol",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "LEGEND 100 II",
+      "based_on": "Carvin VL300 Legacy Ch3",
+      "controls": "B/M/T, Presence, Drive, Volume, MV"
+    },
+    {
+      "name": "MATCHBOX CHIEFTAIN 1",
+      "based_on": "Matchless Chieftain, Single channel",
+      "original_cab": "Matchless 2x12 (G12H)",
+      "dynacab": "2x12 Chiefman",
+      "controls": "Vol, Master, Bass, Mid, Treble, Brilliance (HiCut)",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL34",
+      "tonestack": "PRE",
+      "aliases": [
+        "Matchbox Chiefman 1"
+      ]
+    },
+    {
+      "name": "MATCHBOX CHIEFTAIN 2",
+      "based_on": "Matchless Chieftain boosted (more gain/high emphasis)",
+      "aliases": [
+        "Matchbox Chiefman 2"
+      ]
+    },
+    {
+      "name": "MATCHBOX D-30",
+      "based_on": "Matchless DC-30, Channel 1 (12AX7 preamp tubes)",
+      "original_cab": "Matchless 2x12 (25w G12M & 30w G12H)",
+      "dynacab": "2x12 Chiefman",
+      "controls": "Volume, Bass, Treble, Cut, bypassable Master",
+      "preamp_tubes": "12AX7A Syl (12AX7)",
+      "power_tubes": "EL84",
+      "tonestack": "POST"
+    },
+    {
+      "name": "MATCHBOX D-30 EF86",
+      "based_on": "Matchless DC-30, channel 2 (EF86 preamp tubes)",
+      "controls": "Volume, Tone, Cut, bypassable Master",
+      "preamp_tubes": "EF86"
+    },
+    {
+      "name": "MR Z HWY 66",
+      "based_on": "Dr. Z Route 66",
+      "original_cab": "Dr. Z 2x12 (V30/G12H)",
+      "dynacab": "2x12 Chiefman",
+      "controls": "Vol, Bass, Treble",
+      "preamp_tubes": "EF86",
+      "power_tubes": "KT66",
+      "tonestack": "POST",
+      "aliases": [
+        "Mr Z Highway 66"
+      ]
+    },
+    {
+      "name": "MR Z MZ-38",
+      "based_on": "Dr. Z Maz 38 SR",
+      "original_cab": "Dr. Z 1x12 (G12H)",
+      "dynacab": "1x12 AC20",
+      "controls": "Vol, MV, B/M/T, Cut",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL84",
+      "tonestack": "POST"
+    },
+    {
+      "name": "MR Z MZ-8",
+      "based_on": "Dr. Z Maz 8",
+      "original_cab": "Dr. Z 1x12 G12H",
+      "dynacab": "1x12 AC20",
+      "controls": "Vol, MV, B/M/T, Cut",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL84",
+      "tonestack": "POST"
+    },
+    {
+      "name": "NUCLEAR-TONE",
+      "based_on": "Swart Atomic Space Tone",
+      "original_cab": "Swart 1x12 (Mojotone BV-25m)",
+      "dynacab": "1x12 Nuclear Tone",
+      "controls": "Vol, Tone, Tremolo",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6V6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "ODS-100 CLEAN",
+      "based_on": "Dumble ODS-100 Ford, clean channel",
+      "original_cab": "Dumble 2x12 or 4x12 (G12-65, EVM/EV-L)",
+      "dynacab": "4x12 Rumble EV12L",
+      "controls": "Volume, B/M/T, OD Level/Ratio, MV, Presence, Bright, Mid boost (Deep), PAB",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "MID"
+    },
+    {
+      "name": "ODS-100 FORD",
+      "based_on": "Robben Ford #102 Dumble Schematics OD chnl, PAB off",
+      "original_cab": "Dumble 2x12 or 4x12 (G12-65, EVM)",
+      "dynacab": "4x12 Rumble EV12L",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "ODS-100 FORD PAB",
+      "based_on": "R. Ford's #102 Dumble, OD chnl, PAB on, Mid switch off"
+    },
+    {
+      "name": "ODS-100 FORD PAB MID",
+      "based_on": "R. Ford's #102 Dumble, OD chnl, PAB on, Mid sw on"
+    },
+    {
+      "name": "ODS-100 HRM",
+      "based_on": "Dumble HRM circuit, OD chnl, Mid switch (Deep) off",
+      "power_tubes": "EL34"
+    },
+    {
+      "name": "ODS-100 HRM MID",
+      "based_on": "Based on Dumble HRM circuit, OD chnl, Deep on"
+    },
+    {
+      "name": "PLEXI 100W 1970",
+      "based_on": "'70 Marshall Plexi, 100w EL34 Jumpered channels",
+      "original_cab": "Marshall 4x12 (G12M, G12H)",
+      "dynacab": "4x12 1960TV",
+      "controls": "Vol Normal/Treble, B/M/T, Presence",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "PLEXI 100W HIGH",
+      "based_on": "'69 Marshall Super Lead Plexi 100w, High Treble chnl"
+    },
+    {
+      "name": "PLEXI 100W JUMPED",
+      "based_on": "1969 Marshall Super Lead Plexi, 100W, jumper chnls"
+    },
+    {
+      "name": "PLEXI 100W NORMAL",
+      "based_on": "1969 Marshall Super Lead Plexi, 100W, Normal chnl"
+    },
+    {
+      "name": "PLEXI 2204",
+      "based_on": "1981 Marshall JMP 2204 50W Master Volume Head",
+      "controls": "Vol Nrml/Treble, Bass, Mid, Treble, Presence, MV"
+    },
+    {
+      "name": "PLEXI 50W 6550",
+      "based_on": "'72 Marshall Plexi 50w, 6550 pwr tubes, hi treble chnl",
+      "power_tubes": "6550"
+    },
+    {
+      "name": "PLEXI 50W 6CA7",
+      "based_on": "Marshall Lead Plexi 50W, 6AC7 power tubes",
+      "power_tubes": "6AC7"
+    },
+    {
+      "name": "PLEXI 50W 6CA7 JUMPED",
+      "based_on": "Marshall Lead Plexi 50w, jumpered channels"
+    },
+    {
+      "name": "PLEXI 50W HIGH 1",
+      "based_on": "1967 Marshall Super Lead Plexi 50W, High Treble chnl"
+    },
+    {
+      "name": "PLEXI 50W HIGH 2",
+      "based_on": "1967 Marshall Super Lead Plexi 50W, High Treble chnl"
+    },
+    {
+      "name": "PLEXI 50W JUMPED",
+      "based_on": "1967 Marshall Plexi 50W, jumpered channels"
+    },
+    {
+      "name": "PLEXI 50W NORMAL",
+      "based_on": "1967 Marshall Plexi 50W, Normal channel"
+    },
+    {
+      "name": "PLEXI STUDIO 20",
+      "based_on": "Marshall SV20H, Studio Vintage 20, Jumpered channels",
+      "original_cab": "Celestion V-Type",
+      "dynacab": "4x12 1960TV",
+      "controls": "Low/Hi switch, Presence, B/M/T, Nrml/Hi Vol",
+      "preamp_tubes": "12AX7",
+      "power_tubes": "EL34"
+    },
+    {
+      "name": "PORTA-BASS",
+      "based_on": "Ampeg PF-50T Portaflex 50w bass amp (???)",
+      "original_cab": "SVT cab, 1+ 10\", 12\" or 15\" Eminence",
+      "dynacab": "1x15 Portabass",
+      "controls": "Gain, Volume, Bass, Mid, Treble, Ultra Hi",
+      "preamp_tubes": "Dual 12AX7",
+      "power_tubes": "6L6 (& 12AU7)"
+    },
+    {
+      "name": "PRINCETONE 5F2",
+      "based_on": "Fender Tweed Princeton Late '50s, 5F2-A model",
+      "original_cab": "Fender 1x10 (C10n)",
+      "dynacab": "1x8 Princetone",
+      "controls": "Volume, Tone",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6V6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "PRINCETONE AA964",
+      "based_on": "'68-70 Fender Princeton Silverface AA964, no reverb",
+      "original_cab": "Fender 1x10",
+      "dynacab": "1x10 SF Princetone",
+      "controls": "Volume, Bass, Treble",
+      "preamp_tubes": "7025 (12AX7A Syl)",
+      "power_tubes": "6V6",
+      "tonestack": "MID"
+    },
+    {
+      "name": "PRINCETONE REVERB",
+      "based_on": "'66 Fender Princeton Reverb Blackface AA964",
+      "original_cab": "Fender 1x10",
+      "dynacab": "1x10 SF Princetone",
+      "controls": "Volume, Bass, Treble",
+      "preamp_tubes": "7025 (12AX7A Syl)",
+      "power_tubes": "6V6",
+      "tonestack": "MID"
+    },
+    {
+      "name": "PVH 6160 BLOCK",
+      "based_on": "Peavey \"Block Letter\" EVH 5150, Lead channel",
+      "original_cab": "Peavey 4x12 (Sheffield 1200)",
+      "dynacab": "4x12 5153",
+      "controls": "Pre/Post Gain (MV), B/M/T, Reso/Depth, Presence",
+      "preamp_tubes": "12AX7A (JJ)",
+      "power_tubes": "6L6",
+      "aliases": [
+        "PVH 6160 Block Lead"
+      ]
+    },
+    {
+      "name": "PVH 6160 BLOCK CRUNCH",
+      "based_on": "Peavey's 6505, Rhythm channel, Crunch switch on",
+      "controls": "Pre Gain, Post Gain (Master), Low, Mid, High, Resonance/Depth, Presence, Bright switch, Crunch switch"
+    },
+    {
+      "name": "PVH 6160+ CLEAN",
+      "based_on": "Peavey 6160+/EVH 5150II, Clean chnl, Bright sw off",
+      "original_cab": "Peavey 4x12 (V30)",
+      "controls": "Pre (Input Drive), Bright sw (6dB@2kHz), Crunch switch, B/M/T, Post (Master), Resonance (Depth), Presence",
+      "preamp_tubes": "12AX7A"
+    },
+    {
+      "name": "PVH 6160+ CLEAN BRIGHT",
+      "based_on": "Peavey 6160+/EVH 5150II, Clean chnl, Bright on"
+    },
+    {
+      "name": "PVH 6160+ CRUNCH",
+      "based_on": "Peavey 6160+/EVH 5150II, Crunch chnl, Bright off"
+    },
+    {
+      "name": "PVH 6160+ CRUNCH BRIGHT",
+      "based_on": "Peavey 6160+/EVH 5150II, Crunch chnl, Bright on"
+    },
+    {
+      "name": "PVH 6160+ LEAD",
+      "based_on": "Peavey 6160+/EVH 5150II, Lead channel",
+      "controls": "Pre, Low, Mid, High, Post, Resonance, Presence"
+    },
+    {
+      "name": "RECTO1 ORANGE MODERN",
+      "based_on": "MESA Dual Rectifier 2-channel, Orange, Modern mode",
+      "original_cab": "Mesa 4x12 (V30)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Gain, MV, Bass, Mid, Treble, Presence, Supply Sag",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "6L6",
+      "tonestack": "POST"
+    },
+    {
+      "name": "RECTO1 ORANGE NORMAL",
+      "based_on": "MESA Dual Rectifier 2-ch, Orange, Vintage mode"
+    },
+    {
+      "name": "RECTO1 RED",
+      "based_on": "MESA Dual Rectifier 2-channel, Red, Modern"
+    },
+    {
+      "name": "RECTO2 ORANGE MODERN",
+      "based_on": "MESA Dual Rectifier 3-chnl, Orange, Modern"
+    },
+    {
+      "name": "RECTO2 ORANGE VINTAGE",
+      "based_on": "MESA Dual Rectifier 3-chnl, Orange, Vintage"
+    },
+    {
+      "name": "RECTO2 RED MODERN",
+      "based_on": "MESA Dual Rectifier 3-channel, Red, Modern"
+    },
+    {
+      "name": "RECTO2 RED VINTAGE",
+      "based_on": "MESA Dual Rectifier 3-channel, Red, Vintage"
+    },
+    {
+      "name": "REVV GEN GREEN 1",
+      "based_on": "REVV GENERATOR 120 MKIII Rev A, Green, Drive off",
+      "original_cab": "Revv 4x12 (V30)",
+      "dynacab": "4x12 Friedman V30",
+      "controls": "Gain, Bass, Mid, Treble, Level, MV, Presence, Depth Per channel switches: Wide, Drive, Bright, Aggression, Cut, Fat",
+      "preamp_tubes": "12AX7",
+      "power_tubes": "6L6 (but KT88 & EL34 work too)",
+      "tonestack": "POST"
+    },
+    {
+      "name": "REVV GEN GREEN 2",
+      "based_on": "REVV GENERATOR 120 MKIII Rev A, Green, Drive: Blue"
+    },
+    {
+      "name": "REVV GEN GREEN 3",
+      "based_on": "REVV GENERATOR 120 MKIII Rev A, Green, Drive: Red"
+    },
+    {
+      "name": "REVV GEN PURPLE 1",
+      "based_on": "REVV GENERATOR 120 MKIII Rev A Purple Gain channel, Aggression: least (green)"
+    },
+    {
+      "name": "REVV GEN PURPLE 2",
+      "based_on": "REVV GENERATOR 120 MKIII Rev A Purple Gain channel, Aggression: tight (blue)"
+    },
+    {
+      "name": "REVV GEN PURPLE 3",
+      "based_on": "REVV GENERATOR 120 MKIII Rev A Purple Gain channel, Aggression: fat (red)"
+    },
+    {
+      "name": "REVV GEN RED 1",
+      "based_on": "REVV GENERATOR 120 MKIII Rev A Red Gain channel, Aggression: least (green)"
+    },
+    {
+      "name": "REVV GEN RED 2",
+      "based_on": "REVV GENERATOR 120 MKIII Rev A Red Gain channel, Aggression: tight (blue)"
+    },
+    {
+      "name": "REVV GEN RED 3",
+      "based_on": "REVV GENERATOR 120 MKIII Rev A Red Gain channel, Aggression: fat (red)"
+    },
+    {
+      "name": "RUBY ROCKET",
+      "based_on": "Paul Ruby Rocket",
+      "original_cab": "1x12 (Alnico/G12M)",
+      "dynacab": "1x12 Div13 CJ",
+      "controls": "Volume, Bass, Treble, Cut, Bright switch",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL84",
+      "tonestack": "POST"
+    },
+    {
+      "name": "RUBY ROCKET BRIGHT",
+      "based_on": "Paul Ruby Rocket, Bright switch: on"
+    },
+    {
+      "name": "SHIVER CLEAN",
+      "based_on": "Bogner Shiva 20th Anniversary, Clean channel",
+      "original_cab": "Bogner 1x12 or 2x12 (Classic 80, V30)",
+      "dynacab": "2x12 Lead 80",
+      "controls": "Vol, Bass, Treble, Bright sw, Presence, MV, Excursion",
+      "preamp_tubes": "ECC83",
+      "power_tubes": "KT88",
+      "tonestack": "MID"
+    },
+    {
+      "name": "SHIVER LEAD",
+      "based_on": "Bogner Shiva 20th Anniversary, Lead channel",
+      "controls": "Gain, B/M/T, Bright sw, Presence, MV, Excursion",
+      "tonestack": "POST"
+    },
+    {
+      "name": "SOLO 88 CLEAN",
+      "based_on": "Soldano X88R preamp, Clean channel",
+      "dynacab": "4x12 Solo 100",
+      "controls": "Gain, Bass, Middle, Treble, Volume, Bright switch",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "SOLO 88 LEAD",
+      "based_on": "Soldano X88R preamp, Lead channel"
+    },
+    {
+      "name": "SOLO 88 RHYTHM",
+      "based_on": "Soldano X88R preamp, Rhythm channel"
+    },
+    {
+      "name": "SOLO 99 CLEAN",
+      "based_on": "Soldano/Caswell X99 preamp, Clean channel",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "SOLO 99 LEAD",
+      "based_on": "Soldano/Caswell X99 preamp, Lead channel"
+    },
+    {
+      "name": "SOLO 99 LEAD BRIGHT",
+      "based_on": "Soldano/Caswell X99 preamp, Lead channel, Bright on"
+    },
+    {
+      "name": "SOLO 100 CLEAN",
+      "based_on": "Soldano SLO-100, Normal channel, Clean mode",
+      "original_cab": "Soldano 4x12 (Eminence)",
+      "dynacab": "4x12 Solo 100",
+      "controls": "Gain, Bass, Middle, Treble, Master, Presence, Bright switch (Normal channel only), Depth (with Depth mod)",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "6L6",
+      "tonestack": "POST"
+    },
+    {
+      "name": "SOLO 100 LEAD",
+      "based_on": "Soldano SLO-100, Overdrive channel"
+    },
+    {
+      "name": "SOLO 100 RHYTHM",
+      "based_on": "Soldano SLO-100, Normal chnl, Rhythm mode"
+    },
+    {
+      "name": "SPAWN NITROUS 1",
+      "based_on": "Splawn Nitro, OD channel, OD-1 (Rhythm mode)",
+      "original_cab": "Splawn 4x12 (G12M, G12-65, V30)",
+      "dynacab": "4x12 Lerxst",
+      "controls": "Resonance, Presence, Bass, Middle, Treble, Master, Gain",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "KT88 (EL34 & 6L6 work too)",
+      "tonestack": "POST"
+    },
+    {
+      "name": "SPAWN NITROUS 2",
+      "based_on": "Splawn Nitro, OD channel, OD-2 (Lead mode)"
+    },
+    {
+      "name": "SPAWN Q-ROD OD1-1",
+      "based_on": "Splawn Quickrod, OD chnl, Rhythm mode, gear 1 (Plexi)",
+      "original_cab": "Splawn (G12M, G12-65, V30)",
+      "dynacab": "4x12 Friedman GB",
+      "controls": "Presence, Bass, Middle, Treble, Volume, Gain, Mode",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "SPAWN Q-ROD OD1-2",
+      "based_on": "Splawn Quickrod, OD, Rhythm, gear 3 (hot-rod JCM800)"
+    },
+    {
+      "name": "SPAWN Q-ROD OD1-3",
+      "based_on": "Splawn Quickrod, OD, Rhythm, gear 3 (super hot-rod 800)"
+    },
+    {
+      "name": "SPAWN Q-ROD OD2-1",
+      "based_on": "Splawn Quickrod, OD ch, Lead mode, 1st gear"
+    },
+    {
+      "name": "SPAWN Q-ROD OD2-2",
+      "based_on": "Splawn Quickrod, OD ch, Lead mode, 2nd gear"
+    },
+    {
+      "name": "SPAWN Q-ROD OD2-3",
+      "based_on": "Splawn Quickrod, OD ch, Lead mode, 3rd gear"
+    },
+    {
+      "name": "SUHR BADGER 18",
+      "based_on": "Suhr Badger 18",
+      "original_cab": "Suhr 1(or 2)x12 V30",
+      "dynacab": "1x12 Hot Kitty",
+      "controls": "Bass, Middle, Treble, Gain (Drive), Drive (Master)",
+      "preamp_tubes": "12AX7A Syl",
+      "power_tubes": "EL84",
+      "tonestack": "POST"
+    },
+    {
+      "name": "SUHR BADGER 30",
+      "based_on": "Suhr Badger 30 (30w, all-tube amp)",
+      "power_tubes": "EL34",
+      "tonestack": "POST"
+    },
+    {
+      "name": "SUPER VERB NORMAL",
+      "based_on": "'64 Fender Super Reverb AB763 Normal Channel",
+      "original_cab": "Fender 4x10 (C10R/C10Q/P10R)",
+      "dynacab": "4x10 Bassguy RI",
+      "controls": "Vol, Bass, Treble, Bright",
+      "preamp_tubes": "7025/12AX7A Syl",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "SUPER VERB VIBRATO",
+      "based_on": "'64 Fender Super Reverb AB763, Vibrato chnl",
+      "controls": "Volume, Bass, Middle, Treble, Bright switch"
+    },
+    {
+      "name": "SUPERTWEED",
+      "based_on": "Custom model, based on Tweed Deluxe",
+      "dynacab": "1x12 Deluxe Tweed",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "SUPREMO TREM",
+      "based_on": "Supro 1964T",
+      "original_cab": "Supro 2x12",
+      "dynacab": "1x12 AC20",
+      "controls": "Volume, Tone",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6973",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "SUPRO BLACK MAGICK",
+      "based_on": "Supro 1695T Black Magick",
+      "original_cab": "Supro 1x12",
+      "dynacab": "1x12 Black Magick",
+      "controls": "Volume, Tone, Tremolo",
+      "preamp_tubes": "12AX7",
+      "power_tubes": "6973",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "SV BASS 1",
+      "based_on": "Ampeg SVT Bass amp",
+      "original_cab": "SVT 8x10",
+      "dynacab": "8x10 SV Bass",
+      "controls": "Vol, B/M/T, MV, Ultra-Hi (Bright)",
+      "preamp_tubes": "12AX7 (Syl)",
+      "power_tubes": "6550",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "SV BASS 2",
+      "based_on": "1970 Ampeg SVT, Ch1, Midrange: pos 3"
+    },
+    {
+      "name": "TEXAS STAR CLEAN",
+      "based_on": "MESA Lone Star Classic, Clean channel",
+      "original_cab": "Mesa 2x12 (C90)",
+      "dynacab": "2x12 Texas Star",
+      "controls": "Gain, Treble, Mid, Bass, Presence, MV, Channel MV",
+      "preamp_tubes": "12AX7",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "TEXAS STAR LEAD",
+      "based_on": "MESA Lone Star Classic, Lead channel"
+    },
+    {
+      "name": "THORDENDAL MODERN",
+      "based_on": "Custom model (MESA Dual Rectifier, Modern mode)",
+      "original_cab": "Mesa 4x12 (V30)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Gain, MV, Bass, Mid, Treble, Presence, Supply Sag",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "6L6",
+      "tonestack": "POST"
+    },
+    {
+      "name": "THORDENDAL VINTAGE",
+      "based_on": "Custom model of MESA Dual Rectifier, Vintage mode"
+    },
+    {
+      "name": "TREMOLO LUX",
+      "based_on": "60's Fender Tremolux Blackface, AA763",
+      "original_cab": "Fender 2x10",
+      "dynacab": "2x12 Super 6G4",
+      "controls": "Vol, Bright, Treble, Bass",
+      "preamp_tubes": "7025 (12AX7 Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "TRIPLE CREST 2",
+      "based_on": "MESA Triple Crown TC-100, Channel 2 (Lo)",
+      "original_cab": "MESA cab with V30 speakers",
+      "dynacab": "4x12 USA Mc90",
+      "controls": "Gain, Treble, Mid, Bass, Presence",
+      "preamp_tubes": "12AX7",
+      "power_tubes": "EL34",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "TRIPLE CREST 3",
+      "based_on": "MESA Triple Crown TC-100, Channel 3 (Hi)"
+    },
+    {
+      "name": "TUBE PRE",
+      "based_on": "Generic tube preamp model",
+      "dynacab": "1x12 G12T-100",
+      "preamp_tubes": "12AX7",
+      "power_tubes": "5881"
+    },
+    {
+      "name": "TWO STONE J35",
+      "based_on": "Two-Rock Jet 35, Lead mode, PAB off",
+      "original_cab": "Two Stone 2x12 (G12-65)",
+      "dynacab": "4x12 Rumble EV12L",
+      "controls": "Treble (pull:Bright), Mid (pull:Boost), Bass (pull:Beep), Gain (pull:Bypass), MV (pull:Lead), Lead Gain/MV & Reverb",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6 (6v6 used in 22w version)",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "TWO STONE J35 PAB",
+      "based_on": "Two-Rock Jet 35, Lead mode PAB on (tonestack byp)"
+    },
+    {
+      "name": "USA BASS 400 1",
+      "based_on": "MESA Bass 400 amp",
+      "original_cab": "Mesa bass cab",
+      "dynacab": "1x15 Heart Key",
+      "controls": "B/M/T, Pull Bright, Bass Shift, GEQ, MV, Vol",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6550",
+      "tonestack": "POST"
+    },
+    {
+      "name": "USA BASS 400 2",
+      "based_on": "MESA Bass 400 bass amp, Bass Shift on"
+    },
+    {
+      "name": "USA JP IIC+ GREEN",
+      "based_on": "MESA/Boogie JP-2C, Green: channel 1",
+      "original_cab": "Mesa 1x12 (C90, V30)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Gain, Master, Presence, Treble, Mid, Bass, GEQ",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "USA JP IIC+ RED",
+      "based_on": "MESA/Boogie JP-2C, Red: channel 3",
+      "controls": "Gain, MV, Presence, Pres Shift, B/M/T, GEQ, Shred"
+    },
+    {
+      "name": "USA JP IIC+ RED SHRED",
+      "based_on": "MESA/Boogie JP-2C, Red: channel 3, Shred mode"
+    },
+    {
+      "name": "USA JP IIC+ YELLOW",
+      "based_on": "MESA/Boogie JP-2C, Yellow: channel 2"
+    },
+    {
+      "name": "USA JP IIC+ YELLOW SHRED",
+      "based_on": "MESA/Boogie JP-2C, Yellow: channel 2, Shred mode"
+    },
+    {
+      "name": "USA METRO BLUES",
+      "based_on": "MESA Subway Blues Later, 1 input model",
+      "original_cab": "Mesa 1x10 (Eminence Black Shadow)",
+      "dynacab": "1x10 Metro Blues",
+      "controls": "Vol, B/M/T, FAT",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "EL84",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "USA MK IIC+",
+      "based_on": "MESA/Boogie Mark IIC+",
+      "original_cab": "Mesa 1x12 (C90, EVM)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Vol, Treble, Bass, Mid, Presence, Master rhythm, Lead Drive, Master Lead",
+      "preamp_tubes": "12AX7A",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "USA MK IIC+ BRIGHT",
+      "based_on": "MESA/Boogie Mark IIC+, Lead Master, Pull Bright on"
+    },
+    {
+      "name": "USA MK IIC+ DEEP",
+      "based_on": "MESA/Boogie Mark IIC+, Lead Master, Pull Deep on"
+    },
+    {
+      "name": "USA MK IIC+ DEEP BRIGHT",
+      "based_on": "MESA/Boogie Mark IIC+ Lead MV/Pull Deep/Bright on"
+    },
+    {
+      "name": "USA MK IIC++",
+      "based_on": "Custom FAS model of MESA/Boogie IIC+"
+    },
+    {
+      "name": "USA MK IV LEAD/RHYTHM",
+      "based_on": "MESA/Boogie Mark IV, Lead chnl, Voicing: Harmonics",
+      "original_cab": "Mesa 1x12 (C90, V30)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Gain, B/M/T, MV, GEQ, Presence, Pentode/Triode, Variac, Voicing, Class-A/Simul-Class",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6 (most clean & richest distortion) 1. Type 5881 (like 6L6, less powerful, rounder, more vintage)",
+      "aliases": [
+        "USA MK IV Lead"
+      ]
+    },
+    {
+      "name": "USA MK IV LEAD BRIGHT",
+      "based_on": "MESA/Boogie Mark IV, Lead channel, Voicing: Harmonics, Pull Bright on"
+    },
+    {
+      "name": "USA MK IV LEAD MID GAIN",
+      "based_on": "MESA/Boogie Mark IV, Lead channel, Voicing: Mid Gain, Pull Bright off",
+      "aliases": [
+        "USA MK IV Lead Mid"
+      ]
+    },
+    {
+      "name": "USA MK IV LEAD MID GAIN BRIGHT",
+      "based_on": "MESA/Boogie Mark IV, Lead channel, Voicing: Mid Gain, Pull Bright engaged",
+      "aliases": [
+        "USA MK IV Lead Mid Bright"
+      ]
+    },
+    {
+      "name": "USA MK IV RHYTHM 1",
+      "based_on": "MESA/Boogie Mark IV, Rhythm 1 channel",
+      "controls": "Gain, B/M/T, Presence, MV, Pull Bright, GEQ, Pent/ Triode, Class-A/Simul-Class, Voicing (Mid Gain/Harm), Variac"
+    },
+    {
+      "name": "USA MK IV RHYTHM 2",
+      "based_on": "MESA/Boogie Mark IV, Rhythm 2 channel",
+      "controls": "Gain, B/M/T, Presence, MV, Fat, Pres Shift, GEQ, Pent/Tri, ClassA/SimulClass, Voicing (Mid Gain/Harm), Variac"
+    },
+    {
+      "name": "USA MK V GREEN",
+      "based_on": "MESA/Boogie Mark V, Channel 1, Clean",
+      "original_cab": "Mesa 1x12 (C90, V30)",
+      "dynacab": "4x12 Recto Straight",
+      "controls": "Gain, B/M/T, Presence, MV, Nrml/Bold sw & EQ sw",
+      "preamp_tubes": "12AX7",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "USA MK V RED IIC+",
+      "based_on": "MESA/Boogie MkV, Channel 3, IIC+ mode, Bright off",
+      "controls": "Gain, B/M/T, Presence, MV, Normal/Bright, EQ"
+    },
+    {
+      "name": "USA MK V RED IIC+ Bright",
+      "based_on": "MESA/Boogie MkV, Ch 3, MkIIC+ mode, Bright on"
+    },
+    {
+      "name": "USA MK V RED MKIV",
+      "based_on": "MESA/Boogie MkV, Ch 3, MK IV mode, Bright off"
+    },
+    {
+      "name": "USA MK V RED MKIV Bright",
+      "based_on": "MESA/Boogie MkV, Ch 3, MK IV mode, Bright on"
+    },
+    {
+      "name": "USA MK V RED XT",
+      "based_on": "MESA/Boogie MkV, Ch 3, Extreme mode, Bright off"
+    },
+    {
+      "name": "USA MK V RED XT Bright",
+      "based_on": "MESA/Boogie MkV, Chnl 3, Extreme mode, Bright on"
+    },
+    {
+      "name": "USA PRE CLEAN",
+      "based_on": "MESA TriAxis preamp, Rhythm Green",
+      "dynacab": "2x12 Lead 80",
+      "controls": "Drive, B/M/T, Preamp Presence, PA Presence, Dynamic Voice (GEQ)",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6"
+    },
+    {
+      "name": "USA PRE LD1 RED",
+      "based_on": "MESA TriAxis preamp, Lead 1 Red (TX-4 board) Based on Lead 1 Red mode with the TX-4 board",
+      "controls": "Drive, Lead Drive (Overdrive), Treble, Middle, Bass, Preamp Presence, Dynamic Voice (GEQ)"
+    },
+    {
+      "name": "USA PRE LD2 GREEN",
+      "based_on": "MESA TriAxis preamp, Lead 2 Green",
+      "controls": "Drive, Lead Drive (OD), Treble, Mid, Bass, Preamp Presence, PA Presence, Presence Shift, Dynamic Voice (GEQ)"
+    },
+    {
+      "name": "USA PRE LD2 RED",
+      "based_on": "MESA TriAxis preamp, Lead 2 Red"
+    },
+    {
+      "name": "USA PRE LD2 YELLOW",
+      "based_on": "MESA TriAxis preamp, Lead 2 Yellow"
+    },
+    {
+      "name": "VIBRA-KING",
+      "based_on": "Custom Fender Vibro-King",
+      "original_cab": "Fender 3x10",
+      "dynacab": "4x10 Bassguy RI",
+      "controls": "Vol, B/M/T, Fat, Tremolo",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "POST"
+    },
+    {
+      "name": "VIBRA-KING FAT",
+      "based_on": "Custom Fender Vibro-King, Fat switch: on"
+    },
+    {
+      "name": "VIBRATO LUX",
+      "based_on": "'62 Fender Vibrolux 6G11 Brownface",
+      "original_cab": "Fender 2x10 or 1x12",
+      "dynacab": "1x12 Vibrato Lux",
+      "controls": "Volume, Bass, Treble",
+      "preamp_tubes": "7025 (12AX7A Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "VIBRATO VERB",
+      "based_on": "Fender Vibroverb (old)",
+      "original_cab": "Fender 1x15 (Jensen C15N, JBL D130, Eminence)",
+      "dynacab": "1x15 Vibratoverb",
+      "controls": "Vol, Bass, Treble, Bright switch, Tremolo",
+      "preamp_tubes": "7025 (12AX7A Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "VIBRATO VERB AA",
+      "based_on": "Cliff's '64 blackface Fender Vibroverb, AA763 circuit"
+    },
+    {
+      "name": "VIBRATO VERB AB",
+      "based_on": "Fender Vibroverb (based on AB763 circuit)",
+      "preamp_tubes": "7025 (12AX7A Syl)"
+    },
+    {
+      "name": "VIBRATO VERB SRV",
+      "based_on": "Fender Vibroverb Custom RI",
+      "dynacab": "1x15 Vibratoverb",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "6L6",
+      "tonestack": "PRE",
+      "aliases": [
+        "Vibrato Verb Custom"
+      ]
+    },
+    {
+      "name": "WRECKER EXPRESS",
+      "based_on": "Trainwreck Express, Bright switch: center (off)",
+      "original_cab": "Marshall 4x12 (G12-M25)",
+      "dynacab": "4x12 Friedman GB",
+      "controls": "Vol, B/M/T, Presence, 3-position Bright switch",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL34 (can use 6V6)",
+      "tonestack": "POST"
+    },
+    {
+      "name": "WRECKER EXPRESS BRIGHT",
+      "based_on": "Trainwreck Express, Bright: down position (brightest)"
+    },
+    {
+      "name": "WRECKER LIVERPOOL",
+      "based_on": "Trainwreck Liverpool, Bright: off",
+      "original_cab": "Marshall 4x12 (G12-M25)",
+      "dynacab": "4x12 Friedman GB",
+      "controls": "Volume, B/M/T, Presence",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL84",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "WRECKER LIVERPOOL BRIGHT",
+      "based_on": "Trainwreck Liverpool, Bright: bottom (brightest)"
+    },
+    {
+      "name": "WRECKER ROCKET",
+      "based_on": "Trainwreck Rocket",
+      "original_cab": "Marshall 4x12 (G12-M25)",
+      "dynacab": "4x12 Friedman GB",
+      "controls": "Volume (Input Drive), Bass, Treble, Cut (Hi-Cut)",
+      "preamp_tubes": "12AX7A (Syl)",
+      "power_tubes": "EL84",
+      "tonestack": "PRE"
+    },
+    {
+      "name": "Deluxe Tweed Normal",
+      "based_on": "Fender Tweed Deluxe 5E3, Normal input",
+      "derived": true
+    },
+    {
+      "name": "PVH 6160 Block Clean",
+      "based_on": "Peavey \"Block Letter\" EVH 5150, Rhythm channel (clean)",
+      "derived": true
+    },
+    {
+      "name": "Brit JVM Crunch Green",
+      "based_on": "Marshall JVM410H, Crunch channel, Green mode",
+      "derived": true
+    },
+    {
+      "name": "Brit JVM Crunch Orange",
+      "based_on": "Marshall JVM410H, Crunch channel, Orange mode",
+      "derived": true
+    },
+    {
+      "name": "Brit JVM Crunch Red",
+      "based_on": "Marshall JVM410H, Crunch channel, Red mode",
+      "derived": true
+    }
+  ]
+}

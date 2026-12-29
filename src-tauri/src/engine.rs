@@ -1,0 +1,531 @@
+//! MIDI engine: finds the Fractal unit, asks it which amp, drive and cab models are
+//! loaded, listens to everything it sends, and publishes the result to the window.
+
+use crate::db::{Catalogs, Kind};
+use fractal_sysex as fx;
+use midir::{Ignore, MidiInput, MidiOutput};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter};
+
+fn default_show() -> Vec<String> {
+    ["amp1", "amp2", "drive1", "drive2", "cab1"].iter().map(|s| s.to_string()).collect()
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+#[serde(default)]
+pub struct Settings {
+    /// Ask the unit every `poll_ms`. Off = listen only (never send anything).
+    pub poll: bool,
+    pub poll_ms: u64,
+    /// How often to ask for channel / bypass (status dump).
+    pub status_ms: u64,
+    /// Part of the MIDI port name to use. Empty = detect FM9 / FM3 / Axe-Fx III.
+    pub port_filter: String,
+    pub always_on_top: bool,
+    /// Show the raw MIDI log in the window.
+    pub log: bool,
+    /// Cycle through models when no unit is connected, to preview the window.
+    pub demo: bool,
+    /// Which blocks to show (and ask about): "amp1", "drive2", "cab1", ...
+    pub show: Vec<String>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            poll: true,
+            poll_ms: 1000,
+            status_ms: 1000,
+            port_filter: String::new(),
+            always_on_top: true,
+            log: false,
+            demo: false,
+            show: default_show(),
+        }
+    }
+}
+
+/// One cab slot inside a Cab block (each Cab block holds two).
+#[derive(Clone, Serialize, Default, Debug)]
+pub struct CabPart {
+    pub model: String,
+    pub mic: String,
+    pub info: Option<Value>,
+}
+
+#[derive(Clone, Serialize, Default, Debug)]
+pub struct Slot {
+    /// "amp1", "drive2", "cab1" ...
+    pub id: String,
+    /// "amp" | "drive" | "cab"
+    pub kind: String,
+    pub block: u16,
+    pub label: String,
+    /// None until a status dump tells us; false = block not in the preset.
+    pub present: Option<bool>,
+    pub bypassed: bool,
+    pub channel: Option<char>,
+    /// Amp / drive model (empty for cabs).
+    pub model: String,
+    pub index: Option<usize>,
+    pub info: Option<Value>,
+    /// Cab blocks: "LEGACY" or "DYNA-CAB", and the two cab slots.
+    pub mode: String,
+    pub parts: Vec<CabPart>,
+}
+
+#[derive(Clone, Serialize, Default, Debug)]
+pub struct AppState {
+    pub connected: bool,
+    pub demo: bool,
+    pub device: Option<String>,
+    pub port: Option<String>,
+    pub preset: Option<String>,
+    pub slots: Vec<Slot>,
+    pub message: String,
+}
+
+#[derive(Clone, Serialize)]
+struct LogLine {
+    dir: &'static str,
+    hex: String,
+    text: String,
+}
+
+pub struct Shared {
+    /// Set by the window's Refresh button: read the models once.
+    pub refresh: AtomicBool,
+    pub settings: Mutex<Settings>,
+    pub state: Mutex<AppState>,
+    pub db: Catalogs,
+}
+
+pub fn start(app: AppHandle, shared: Arc<Shared>) {
+    thread::spawn(move || run(app, shared));
+}
+
+fn kind_of(block: u16) -> Option<Kind> {
+    if fx::AMP_BLOCKS.contains(&block) {
+        Some(Kind::Amp)
+    } else if fx::DRIVE_BLOCKS.contains(&block) {
+        Some(Kind::Drive)
+    } else if fx::CAB_BLOCKS.contains(&block) {
+        Some(Kind::Cab)
+    } else {
+        None
+    }
+}
+
+fn slots_for(device: fx::Device) -> Vec<Slot> {
+    let mut out = Vec::new();
+    for (kind, blocks, title) in [
+        (Kind::Amp, device.amp_blocks(), "Amp"),
+        (Kind::Drive, device.drive_blocks(), "Drive"),
+        (Kind::Cab, device.cab_blocks(), "Cab"),
+    ] {
+        for (i, b) in blocks.iter().enumerate() {
+            out.push(Slot {
+                id: format!("{}{}", kind.as_str(), i + 1),
+                kind: kind.as_str().into(),
+                block: *b,
+                label: format!("{title} {}", i + 1),
+                parts: if kind == Kind::Cab { vec![CabPart::default(), CabPart::default()] } else { vec![] },
+                ..Default::default()
+            });
+        }
+    }
+    out
+}
+
+fn publish(app: &AppHandle, shared: &Shared, f: impl FnOnce(&mut AppState)) {
+    let snapshot = {
+        let mut st = shared.state.lock().unwrap();
+        f(&mut st);
+        st.clone()
+    };
+    let _ = app.emit("state", snapshot);
+}
+
+fn log(app: &AppHandle, shared: &Shared, dir: &'static str, bytes: &[u8]) {
+    // Tempo (0x10) and tuner (0x11) messages arrive constantly; keep them out of the log.
+    if fx::is_fractal(bytes) && matches!(bytes[5], 0x10 | 0x11) {
+        return;
+    }
+    if shared.settings.lock().unwrap().log {
+        let _ = app.emit("midi-log", LogLine { dir, hex: fx::to_hex(bytes), text: describe(bytes) });
+    }
+}
+
+fn describe(bytes: &[u8]) -> String {
+    match fx::parse(bytes).map(|p| p.message) {
+        Some(fx::Message::ParamDisplay(pd)) => format!("block {} param {} = {} / {:?} \"{}\"", pd.block, pd.param, pd.raw, pd.value, pd.text),
+        Some(fx::Message::BlockString { block, param, text }) => format!("string for block {block} param {param}: \"{text}\""),
+        Some(fx::Message::StatusDump(v)) => format!("status dump, {} blocks", v.len()),
+        Some(fx::Message::PatchName { number, name }) => format!("preset {number} \"{name}\""),
+        Some(fx::Message::Scene(s)) => format!("scene {}", s + 1),
+        Some(fx::Message::Other { func }) => format!("function 0x{func:02X}"),
+        None => String::new(),
+    }
+}
+
+fn port_matches(name: &str, filter: &str) -> bool {
+    if filter.trim().is_empty() {
+        fx::Device::from_port_name(name).is_some()
+    } else {
+        name.to_lowercase().contains(&filter.trim().to_lowercase())
+    }
+}
+
+pub fn list_input_ports() -> Vec<String> {
+    MidiInput::new("amplens-list")
+        .map(|m| m.ports().iter().filter_map(|p| m.port_name(p).ok()).collect())
+        .unwrap_or_default()
+}
+
+fn run(app: AppHandle, shared: Arc<Shared>) {
+    let mut demo_i = 0usize;
+    loop {
+        let settings = shared.settings.lock().unwrap().clone();
+        if let Err(msg) = connect_and_serve(&app, &shared, &settings) {
+            let demo = settings.demo;
+            publish(&app, &shared, |st| {
+                st.connected = false;
+                st.device = None;
+                st.port = None;
+                st.preset = None;
+                st.demo = demo;
+                st.message = msg;
+                if demo {
+                    demo_fill(st, &shared.db, demo_i);
+                } else {
+                    st.slots.clear();
+                }
+            });
+            demo_i += 1;
+            thread::sleep(Duration::from_millis(if demo { 3500 } else { 1500 }));
+        }
+    }
+}
+
+fn demo_fill(st: &mut AppState, db: &Catalogs, i: usize) {
+    let mut slots = slots_for(fx::Device::FM9);
+    for (k, s) in slots.iter_mut().enumerate() {
+        s.present = Some(true);
+        s.channel = Some((b'A' + ((i + k) % 4) as u8) as char);
+        let pick = |list: &Vec<String>, salt: usize| -> String {
+            if list.is_empty() { String::new() } else { list[(i * 37 + salt * 101) % list.len()].clone() }
+        };
+        match Kind::parse(&s.kind) {
+            Some(Kind::Amp) => s.model = pick(&db.amps.types, k),
+            Some(Kind::Drive) => s.model = pick(&db.drives.types, k),
+            Some(Kind::Cab) => {
+                s.mode = "DYNA-CAB".into();
+                for (j, p) in s.parts.iter_mut().enumerate() {
+                    p.model = pick(&db.cabs.types, k * 2 + j);
+                    p.mic = db.mics.get((i + j) % db.mics.len().max(1)).cloned().unwrap_or_default();
+                    p.info = db.cabs.lookup(&p.model);
+                }
+            }
+            None => {}
+        }
+        if let Some(kind) = Kind::parse(&s.kind) {
+            if kind != Kind::Cab {
+                s.info = db.get(kind).lookup(&s.model);
+            }
+        }
+    }
+    st.preset = Some("Demo preset".into());
+    st.slots = slots;
+}
+
+/// Runs while the unit is connected. Returns Err(reason) when it isn't (or goes away),
+/// and Ok(()) when settings changed and we should reconnect.
+fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings) -> Result<(), String> {
+    let mut input = MidiInput::new("AmpLens in").map_err(|e| e.to_string())?;
+    input.ignore(Ignore::None);
+    let output = MidiOutput::new("AmpLens out").map_err(|e| e.to_string())?;
+
+    let in_port = input
+        .ports()
+        .into_iter()
+        .find(|p| input.port_name(p).map(|n| port_matches(&n, &settings.port_filter)).unwrap_or(false))
+        .ok_or_else(|| "Looking for a Fractal unit over USB...".to_string())?;
+    let in_name = input.port_name(&in_port).unwrap_or_default();
+    let out_port = output
+        .ports()
+        .into_iter()
+        .find(|p| output.port_name(p).map(|n| port_matches(&n, &settings.port_filter)).unwrap_or(false));
+
+    let mut device = fx::Device::from_port_name(&in_name).unwrap_or(fx::Device::FM9);
+
+    let (tx, rx) = mpsc::channel::<Vec<u8>>();
+    let _in_conn = input
+        .connect(&in_port, "AmpLens in", move |_, msg, _| {
+            let _ = tx.send(msg.to_vec());
+        }, ())
+        .map_err(|e| format!("Could not open \"{in_name}\": {e}"))?;
+    let mut out_conn = match out_port {
+        Some(p) => output.connect(&p, "AmpLens out").ok(),
+        None => None,
+    };
+
+    let can_send = out_conn.is_some();
+    publish(app, shared, |st| {
+        st.connected = true;
+        st.demo = false;
+        st.device = Some(device.name().to_string());
+        st.port = Some(in_name.clone());
+        st.preset = None;
+        st.slots = slots_for(device);
+        st.message = if can_send { String::new() } else { "Listening only (no output port)".into() };
+    });
+
+    let mut last_status = Instant::now() - Duration::from_secs(60);
+    let mut last_port_check = Instant::now();
+    // Asking a block for its model (0x01/0x10) makes that block glitch for a moment
+    // (heard as a tremolo-like flutter when it's done every second). So models are read
+    // only when the sound is changing anyway: on connect, preset change, a block's
+    // channel / presence change, when a block is shown, or when the user presses Refresh.
+    let mut read_needed = true;
+    let mut shown: Vec<String> = Vec::new();
+    let mut last_sig = String::new();
+
+    loop {
+        // 1. Handle what the unit sent, for at most ~50 ms. With FM9-Edit open the unit
+        //    sends an almost continuous stream, so never wait for it to go quiet.
+        let budget = Instant::now() + Duration::from_millis(50);
+        while let Some(left) = budget.checked_duration_since(Instant::now()) {
+            let Ok(msg) = rx.recv_timeout(left.min(Duration::from_millis(10))) else { break };
+            if msg.first() != Some(&0xF0) {
+                continue;
+            }
+            log(app, shared, "in", &msg);
+            if let Some(p) = fx::parse(&msg) {
+                if p.device != device {
+                    device = p.device;
+                    let d = device;
+                    publish(app, shared, |st| {
+                        st.device = Some(d.name().into());
+                        st.slots = slots_for(d);
+                    });
+                }
+                handle(app, shared, p.message);
+            }
+        }
+
+        // 2. Settings changed? Reconnect with the new ones.
+        let now_settings = shared.settings.lock().unwrap().clone();
+        if now_settings.port_filter != settings.port_filter {
+            return Ok(());
+        }
+
+        if now_settings.poll {
+            if let Some(conn) = out_conn.as_mut() {
+                let mut queries = Vec::new();
+                // 3a. Channel / bypass / which blocks are in the preset.
+                if last_status.elapsed() >= Duration::from_millis(now_settings.status_ms.max(250)) {
+                    last_status = Instant::now();
+                    queries.push(fx::query_status_dump(device));
+                    queries.push(fx::query_patch_name(device));
+                }
+                // Models: only on events (see above), never on a timer.
+                let sig = model_signature(&shared.state.lock().unwrap(), &now_settings.show);
+                let newly_shown = now_settings.show.iter().any(|id| !shown.contains(id));
+                if sig != last_sig || newly_shown || shared.refresh.swap(false, Ordering::SeqCst) {
+                    read_needed = true;
+                }
+                last_sig = sig;
+                shown = now_settings.show.clone();
+                if read_needed {
+                    read_needed = false;
+                    let slots = shared.state.lock().unwrap().slots.clone();
+                    for s in slots.iter().filter(|s| now_settings.show.contains(&s.id) && s.present != Some(false)) {
+                        match Kind::parse(&s.kind) {
+                            Some(Kind::Amp) => queries.push(fx::query_param_display(device, s.block, fx::PARAM_AMP_TYPE)),
+                            Some(Kind::Drive) => queries.push(fx::query_param_display(device, s.block, fx::PARAM_DRIVE_TYPE)),
+                            Some(Kind::Cab) => {
+                                queries.push(fx::query_param_display(device, s.block, fx::PARAM_CAB_MODE));
+                                for p in fx::PARAM_CAB_DYNA.iter().chain(fx::PARAM_CAB_MIC.iter()) {
+                                    queries.push(fx::query_param_display(device, s.block, *p));
+                                }
+                            }
+                            None => {}
+                        }
+                    }
+                }
+                for q in queries {
+                    log(app, shared, "out", &q);
+                    if conn.send(&q).is_err() {
+                        return Err("Lost connection to the unit".into());
+                    }
+                    thread::sleep(Duration::from_millis(25));
+                }
+            }
+        }
+
+        // 4. Is the port still there?
+        if last_port_check.elapsed() > Duration::from_secs(2) {
+            last_port_check = Instant::now();
+            if !list_input_ports().iter().any(|n| n == &in_name) {
+                return Err("Unit disconnected".into());
+            }
+        }
+    }
+}
+
+/// Preset name plus presence and channel of every shown block: when this changes,
+/// the models are read again. Bypass is left out (it doesn't change the model).
+fn model_signature(st: &AppState, show: &[String]) -> String {
+    let mut sig = st.preset.clone().unwrap_or_default();
+    for s in st.slots.iter().filter(|s| show.contains(&s.id)) {
+        sig.push_str(&format!("|{}:{:?}:{:?}", s.block, s.present, s.channel));
+    }
+    sig
+}
+
+/// Name for a list parameter's value, using the given list.
+fn resolve(pd: &fx::ParamDisplay, list: &[String]) -> (Option<usize>, String) {
+    let index = pd.resolve_index(list.len());
+    let name = match index.and_then(|i| list.get(i)) {
+        Some(n) => n.clone(),
+        None if pd.text.parse::<f64>().is_err() => pd.text.clone(),
+        None => String::new(),
+    };
+    (index, name)
+}
+
+/// Returns true when channel, bypass, presence or preset changed (models should be re-read).
+fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> bool {
+    let mut changed = false;
+    match msg {
+        fx::Message::ParamDisplay(pd) => {
+            let Some(kind) = kind_of(pd.block) else { return false };
+            let db = &shared.db;
+            match kind {
+                Kind::Amp | Kind::Drive => {
+                    let wanted = if kind == Kind::Amp { fx::PARAM_AMP_TYPE } else { fx::PARAM_DRIVE_TYPE };
+                    if pd.param != wanted {
+                        return false;
+                    }
+                    let cat = db.get(kind);
+                    let (index, model) = resolve(&pd, &cat.types);
+                    let info = cat.lookup(&model);
+                    publish(app, shared, |st| {
+                        if let Some(slot) = st.slots.iter_mut().find(|s| s.block == pd.block) {
+                            slot.index = index;
+                            if !model.is_empty() {
+                                slot.model = model;
+                                slot.info = info;
+                            } else if index.is_none() {
+                                slot.model = format!("Unknown model (value {})", pd.raw);
+                                slot.info = None;
+                            }
+                        }
+                    });
+                }
+                Kind::Cab => {
+                    let modes = ["LEGACY".to_string(), "DYNA-CAB".to_string()];
+                    publish(app, shared, |st| {
+                        let Some(slot) = st.slots.iter_mut().find(|s| s.block == pd.block) else { return };
+                        if slot.parts.len() < 2 {
+                            slot.parts = vec![CabPart::default(), CabPart::default()];
+                        }
+                        if pd.param == fx::PARAM_CAB_MODE {
+                            let (_, m) = resolve(&pd, &modes);
+                            if !m.is_empty() {
+                                slot.mode = m;
+                            }
+                        } else if let Some(i) = fx::PARAM_CAB_DYNA.iter().position(|p| *p == pd.param) {
+                            let (_, name) = resolve(&pd, &db.cabs.types);
+                            if !name.is_empty() {
+                                slot.parts[i].info = db.cabs.lookup(&name);
+                                slot.parts[i].model = name;
+                            }
+                        } else if let Some(i) = fx::PARAM_CAB_MIC.iter().position(|p| *p == pd.param) {
+                            let (_, mic) = resolve(&pd, &db.mics);
+                            slot.parts[i].mic = mic;
+                        }
+                    });
+                }
+            }
+        }
+        fx::Message::StatusDump(list) => {
+            // Only publish (and redraw) when something actually changed.
+            let mut st = shared.state.lock().unwrap();
+            let mut any = false;
+            for slot in st.slots.iter_mut() {
+                let (present, bypassed, channel) = match list.iter().find(|b| b.block == slot.block) {
+                    Some(b) => (Some(true), b.bypassed, Some((b'A' + b.channel) as char)),
+                    None => (Some(false), false, None),
+                };
+                if slot.present != present || slot.bypassed != bypassed || slot.channel != channel {
+                    // A new channel or a block coming back can mean a different model.
+                    changed |= slot.channel != channel || slot.present != present;
+                    slot.present = present;
+                    slot.bypassed = bypassed;
+                    slot.channel = channel;
+                    any = true;
+                }
+            }
+            if any {
+                let snapshot = st.clone();
+                drop(st);
+                let _ = app.emit("state", snapshot);
+            }
+        }
+        fx::Message::PatchName { name, .. } => {
+            let same = shared.state.lock().unwrap().preset.as_deref() == Some(name.as_str());
+            if !same {
+                changed = true;
+                publish(app, shared, |st| st.preset = Some(name));
+            }
+        }
+        _ => {}
+    }
+    changed
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fm9_slots() {
+        let s = slots_for(fx::Device::FM9);
+        let ids: Vec<_> = s.iter().map(|x| x.id.as_str()).collect();
+        assert_eq!(ids, ["amp1", "amp2", "drive1", "drive2", "drive3", "cab1", "cab2"]);
+        assert_eq!(s[2].block, 118);
+        assert_eq!(s[5].block, 62);
+        assert_eq!(s[5].parts.len(), 2);
+    }
+
+    #[test]
+    fn model_signature_tracks_shown_blocks_only() {
+        let show: Vec<String> = ["amp1", "cab1"].iter().map(|s| s.to_string()).collect();
+        let mut st = AppState { preset: Some("Ecstasy".into()), slots: slots_for(fx::Device::FM9), ..Default::default() };
+        let a = model_signature(&st, &show);
+        st.slots[0].bypassed = true; // bypass doesn't change the model
+        st.slots[2].channel = Some('C'); // drive 1 is not shown
+        assert_eq!(model_signature(&st, &show), a);
+        st.slots[0].channel = Some('B'); // amp 1 channel
+        assert_ne!(model_signature(&st, &show), a);
+        let b = model_signature(&st, &show);
+        st.preset = Some("Other".into());
+        assert_ne!(model_signature(&st, &show), b);
+    }
+
+    #[test]
+    fn resolves_numeric_text_and_names() {
+        let list: Vec<String> = ["A", "B", "C"].iter().map(|s| s.to_string()).collect();
+        let pd = fx::ParamDisplay { block: 118, param: 0, value: Some(0.5), raw: 0.5f32.to_bits(), text: "2".into() };
+        assert_eq!(resolve(&pd, &list), (Some(2), "C".into()));
+        let pd = fx::ParamDisplay { block: 118, param: 0, value: Some(0.5), raw: 0.5f32.to_bits(), text: String::new() };
+        assert_eq!(resolve(&pd, &list), (Some(1), "B".into()));
+    }
+}
