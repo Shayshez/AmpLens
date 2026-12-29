@@ -2,6 +2,8 @@
 
 A small floating window for **Fractal Audio FM9, FM3 and Axe-Fx III** that shows the real gear behind the models you're using: the amp, the drive pedal and the cab.
 
+![AmpLens next to FM9-Edit](docs/screenshot.jpg)
+
 Fractal gives its models made-up names, like *Angle Severe* or *Klone Chiron*. AmpLens reads the model from your unit over USB and shows what it's based on, with a photo: the original amp, channel and mode, the original cab, tubes and controls, the real pedal behind each Drive block, and the cab, speaker and mic behind each DynaCab.
 
 - Floats next to FM9-Edit / Axe-Edit III (or any other window).
