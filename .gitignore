@@ -10,3 +10,8 @@ user-photos.zip
 /photos/
 probe-log.txt
 amp-test.txt
+
+# Test pages packaged for upload
+tools/*.zip
+*-recording*.txt
+/recordings/

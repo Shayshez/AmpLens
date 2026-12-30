@@ -101,7 +101,7 @@ Fractal units speak MIDI SysEx over USB.
 |---|---|---|
 | `0x13` status dump | which blocks are in the preset, their channel and bypass state (checked every second) | Fractal's *Axe-Fx III MIDI for Third-Party Devices* |
 | `0x0D` patch name | the preset name | same document |
-| `0x01 0x10` get parameter with display text | asks for a block's model (Amp type is parameter 10, Drive type is parameter 0) | undocumented; worked out by the community |
+| `0x01 0x10` get parameter with display text | asks for a block's model (Amp type is parameter 10 on the FM9 and parameter 0 on the Axe-Fx III; Drive type is parameter 0). If the answer is a setting rather than a model, AmpLens tries the other parameter and remembers which one this unit uses | undocumented; worked out by the community |
 | `0x01 0x09` | the unit announces on its own that a parameter changed, with its new value | undocumented; found with `fractal-probe` |
 | `0x01 0x1A` | sent while the editor reads a block; includes the model's display name | undocumented; found with `fractal-probe` |
 

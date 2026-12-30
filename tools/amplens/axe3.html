@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axe-Fx III Recorder (for AmpLens)</title>
+<style>
+  :root { --bg:#141517; --panel:#1d1f22; --line:#2e3135; --text:#e8e8e8; --muted:#9a9fa6; --accent:#f0a830; --ok:#5cc87a; --bad:#e06060; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 8px; }
+  button { font: inherit; background: #2a2d31; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .status { margin-top: 10px; color: var(--muted); }
+  .status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
+  ul.ports { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  ol.steps li { counter-increment: s; display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+  ol.steps li:first-child { border-top: 0; }
+  ol.steps li::before { content: counter(s); flex: none; width: 22px; height: 22px; border-radius: 50%; background: #2a2d31; color: var(--muted); display: grid; place-items: center; font-size: 12px; margin-top: 4px; }
+  ol.steps li.done::before { content: "✓"; background: var(--ok); color: #111; }
+  ol.steps li .txt { flex: 1; }
+  ol.steps li .txt small { display: block; color: var(--muted); }
+  ol.steps li button { flex: none; padding: 4px 10px; font-size: 13px; }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); }
+  pre { background: #0d0e0f; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 11px/1.45 ui-monospace, Menlo, monospace; color: #b9c0c8; height: 200px; overflow: auto; white-space: pre; margin: 8px 0 0; }
+  .note { color: var(--muted); font-size: 13px; }
+  input.name { font: inherit; background: #0d0e0f; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 220px; }
+  .sent { color: var(--ok); } .sent.bad { color: var(--bad); }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 24px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Axe-Fx III Recorder</h1>
+  <p class="sub">Helps AmpLens show the right amp names on your Axe-Fx III and its firmware. It records the messages the unit sends while you click around in Axe-Edit, so the developer can see where your firmware keeps the amp and drive types. Use Chrome or Edge (Safari can't talk to MIDI devices).</p>
+
+  <div class="card">
+    <h2>1. Connect</h2>
+    <p class="note">Plug the unit into the computer over USB and turn it on. Then click Start. Chrome asks to “control and reprogram your MIDI devices”: click Allow. That's Chrome's standard wording for reading these messages. This page never changes anything on your unit. It only asks it two read-only questions: which blocks are in the preset, and the preset's name.</p>
+    <div class="row"><button id="start" class="primary">Start</button></div>
+    <div id="status" class="status"></div>
+    <ul id="ports" class="ports"></ul>
+  </div>
+
+  <div class="card">
+    <h2>2. Do these steps</h2>
+    <p class="note">Quit AmpLens while you do this, so the recording shows only Axe-Edit. Open Axe-Edit. Click each step's button <b>just before</b> you do it, so the recording shows what happened when. Go at a relaxed pace, a few seconds per action is perfect.</p>
+    <ol class="steps" id="steps"></ol>
+  </div>
+
+  <div class="card">
+    <h2>3. Send it</h2>
+    <div class="row">
+      <input id="who" class="name" placeholder="Your name or forum name (optional)">
+      <button id="send" class="primary" disabled>Send the recording</button>
+      <button id="save" disabled>Save a copy</button>
+      <button id="copy" disabled>Copy</button>
+      <span class="count" id="count">0 messages</span>
+    </div>
+    <p class="note" style="margin-top:10px">Clicking Send the recording delivers it straight to the AmpLens developer, so there's nothing to email. It holds only the messages exchanged with your unit, the names of its ports and your browser version.</p>
+    <div id="sent" class="sent"></div>
+    <pre id="live"></pre>
+  </div>
+
+  <footer>Made for <a href="https://github.com/Shayshez/AmpLens" target="_blank" rel="noopener">AmpLens</a> · Created by Shay Shezifi · <a href="https://synthesis.guru" target="_blank" rel="noopener">synthesis.guru</a></footer>
+</main>
+
+<script>
+const KIND = "axe3";
+const STEPS = [
+  ["Ask the unit", "Press this button once. The page asks the unit for its block list and preset name.", "ask"],
+  ["Click the Amp block in the editor", "Just select it, so its settings show."],
+  ["Change the amp type in the editor, 3 times", "Pick any three different amp types."],
+  ["Change the amp type on the unit itself, 2 times", "Using the knobs on the hardware."],
+  ["Switch the amp channel (A/B/C/D)", "Try two different channels."],
+  ["Switch scenes", "Try two different scenes."],
+  ["Click the Drive block and change its type, 2 times", "If the preset has no Drive block, add one or skip this step."],
+  ["Click the Cab block and change the cab, 2 times", "If there's a cab, speaker or IR choice."],
+  ["Load another preset", "Then press Ask the unit (step 1) once more."],
+  ["Refresh Axe-Edit's block data", "Run “Refresh after New Firmware” in Axe-Edit and wait until it finishes. It takes a minute or two and changes nothing on the unit."],
+];
+
+const $ = (id) => document.getElementById(id);
+const lines = [];
+let access = null, t0 = 0, deviceId = null, count = 0, fractalCount = 0;
+
+function osName() {
+  const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+  const ua = navigator.userAgent;
+  if (/mac/i.test(p) || /Mac OS X/.test(ua)) return "macOS";
+  if (/win/i.test(p) || /Windows/.test(ua)) return "Windows";
+  if (/linux/i.test(p) || /Linux/.test(ua)) return "Linux";
+  return p || "unknown";
+}
+const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+const now = () => ((performance.now() - t0) / 1000).toFixed(3).padStart(9);
+
+function log(line) {
+  lines.push(line);
+  const live = $("live");
+  const atBottom = live.scrollTop + live.clientHeight >= live.scrollHeight - 4;
+  live.textContent = lines.slice(-400).join("\n");
+  if (atBottom) live.scrollTop = live.scrollHeight;
+  $("save").disabled = $("copy").disabled = false;
+  $("send").disabled = false;
+}
+
+function setStatus(text, kind) {
+  const s = $("status");
+  s.textContent = text;
+  s.className = "status" + (kind ? " " + kind : "");
+}
+
+function isFractalPort(name) { return /fractal|am4|fm3|fm9|axe|vp4/i.test(name || ""); }
+
+function frame(func, data) {
+  const id = deviceId ?? 0x10;
+  const body = [0xF0, 0x00, 0x01, 0x74, id, func, ...data];
+  const cs = body.reduce((a, b) => a ^ b, 0) & 0x7F;
+  return [...body, cs, 0xF7];
+}
+
+function ask() {
+  if (!access) return;
+  const before = fractalCount;
+  setTimeout(() => {
+    if (fractalCount > before) { setStatus("The unit answered. Recording.", "ok"); return; }
+    log(`${now()}  ###  NO ANSWER from the unit within 2 s`);
+    setStatus("The unit didn't answer. Please quit the editor, press Ask the unit again, then reopen the editor and carry on with the steps. Either way, the recording is still useful.", "bad");
+  }, 2000);
+  const outs = [...access.outputs.values()];
+  const targets = outs.filter((o) => isFractalPort(o.name));
+  if (!targets.length) { log(`${now()}  --  no Fractal output port to send to (outputs: ${outs.map((o) => o.name).join(", ") || "none"})`); return; }
+  for (const o of targets) {
+    for (const msg of [frame(0x13, []), frame(0x0D, [0x7F, 0x7F])]) {
+      try { o.send(msg); log(`${now()}  OUT ${o.name}  ${hex(msg)}`); }
+      catch (e) { log(`${now()}  --  send failed on ${o.name}: ${e.message}`); }
+    }
+  }
+}
+
+function listPorts() {
+  const ul = $("ports");
+  ul.innerHTML = "";
+  const ins = [...access.inputs.values()], outs = [...access.outputs.values()];
+  for (const p of ins) { const li = document.createElement("li"); li.textContent = "Input: " + p.name + (p.manufacturer ? " (" + p.manufacturer + ")" : ""); ul.append(li); }
+  for (const p of outs) { const li = document.createElement("li"); li.textContent = "Output: " + p.name + (p.manufacturer ? " (" + p.manufacturer + ")" : ""); ul.append(li); }
+  const found = ins.some((p) => isFractalPort(p.name));
+  if (found) setStatus("Recording. Your unit is visible as a MIDI device.", "ok");
+  else if (ins.length) setStatus("Recording, but none of these ports looks like a Fractal unit. Check the USB cable and that the unit is on. If it still doesn't show up, save the recording anyway and send it: that answer is useful too.", "bad");
+  else setStatus("No MIDI devices found. Check the USB cable and that the unit is on. If it still doesn't show up, save the recording anyway and send it: that answer is useful too.", "bad");
+  return { ins, outs };
+}
+
+function attach() {
+  for (const input of access.inputs.values()) {
+    input.onmidimessage = (e) => {
+      const d = e.data;
+      if (d[0] === 0xF8 || d[0] === 0xFE) return; // clock, active sensing
+      if (d[0] === 0xF0 && d[1] === 0x00 && d[2] === 0x01 && d[3] === 0x74) fractalCount++;
+      if (deviceId === null && d[0] === 0xF0 && d[1] === 0x00 && d[2] === 0x01 && d[3] === 0x74 && d.length > 5) deviceId = d[4];
+      count++;
+      $("count").textContent = count + (count === 1 ? " message" : " messages");
+      log(`${now()}  IN  ${input.name}  ${hex(d)}`);
+    };
+  }
+}
+
+async function start() {
+  if (!navigator.requestMIDIAccess) {
+    setStatus("This browser can't talk to MIDI devices. Please open this file in Chrome or Edge.", "bad");
+    return;
+  }
+  try {
+    access = await navigator.requestMIDIAccess({ sysex: true });
+  } catch (e) {
+    setStatus("MIDI access was blocked (" + e.message + "). Reload the page, click Start again and choose Allow.", "bad");
+    return;
+  }
+  t0 = performance.now();
+  $("start").disabled = true;
+  $("start").textContent = "Recording";
+  log(`# Fractal MIDI Recorder for AmpLens`);
+  log(`# Started ${new Date().toISOString()}`);
+  log(`# Browser ${navigator.userAgent}`);
+  log(`# System: ${osName()}`);
+  const { ins, outs } = listPorts();
+  log(`# Inputs: ${ins.map((p) => p.name).join(" | ") || "none"}`);
+  log(`# Outputs: ${outs.map((p) => p.name).join(" | ") || "none"}`);
+  attach();
+  access.onstatechange = (e) => {
+    log(`${now()}  --  port ${e.port.type} "${e.port.name}" is now ${e.port.state}`);
+    listPorts();
+    attach();
+  };
+}
+
+function renderSteps() {
+  const ol = $("steps");
+  STEPS.forEach(([title, help, action], i) => {
+    const li = document.createElement("li");
+    const txt = document.createElement("div");
+    txt.className = "txt";
+    txt.innerHTML = `<b></b><small></small>`;
+    txt.querySelector("b").textContent = title;
+    txt.querySelector("small").textContent = help;
+    const b = document.createElement("button");
+    b.textContent = action === "ask" ? "Ask the unit" : "Starting this step";
+    b.onclick = () => {
+      if (!access) { setStatus("Click Start first.", "bad"); return; }
+      log(`${now()}  ### STEP ${i + 1}: ${title}`);
+      li.classList.add("done");
+      if (action === "ask") ask();
+    };
+    li.append(txt, b);
+    ol.append(li);
+  });
+}
+
+function save() {
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Fractal-recording.txt";
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+$("start").onclick = start;
+$("save").onclick = save;
+// ---------- send to the AmpLens server ----------
+const ONLINE = location.protocol === "https:" || location.protocol === "http:";
+if (!ONLINE) { $("send").hidden = true; $("who").hidden = true; }
+async function sendLog() {
+  const st = $("sent");
+  $("send").disabled = true;
+  st.className = "sent"; st.textContent = "Sending...";
+  try {
+    const r = await fetch("upload.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: KIND, name: $("who").value.trim(), log: lines.join("\n") + "\n" }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || "server error " + r.status);
+    st.textContent = "Sent. Thank you! You can close this page.";
+    $("send").textContent = "Send again";
+    log(`${now()}  --   sent to the server as ${j.id}`);
+  } catch (e) {
+    st.className = "sent bad";
+    st.textContent = "Couldn't send (" + e.message + "). Please use Save a copy and send the file instead.";
+    $("send").disabled = false;
+  }
+}
+$("send").onclick = sendLog;
+
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(lines.join("\n")); $("copy").textContent = "Copied"; }
+  catch { $("copy").textContent = "Copy failed, use Save"; }
+  setTimeout(() => ($("copy").textContent = "Copy to clipboard"), 2000);
+};
+renderSteps();
+</script>
+</body>
+</html>

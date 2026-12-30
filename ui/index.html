@@ -81,6 +81,13 @@
       </label>
 
       <label class="row">
+        <span>Read drives, cabs and NAM on preset changes
+          <small>Asking a block for its model makes a short gap in the sound. AmpLens remembers every preset it has read, even after a restart, so this happens only the first time. Amps are read from FM9-Edit's own traffic when it's open. Off = drive, cab and NAM cards wait until you click Read it now.</small>
+        </span>
+        <input type="checkbox" id="s-fx">
+      </label>
+
+      <label class="row">
         <span>Check channel / bypass every</span>
         <select id="s-status">
           <option value="300">0.3 s</option>

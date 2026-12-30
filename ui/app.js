@@ -69,15 +69,36 @@ const search = {
   youtube: (q) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q),
   wiki: (q) => "https://wiki.fractalaudio.com/wiki/index.php?title=Special:Search&go=Go&search=" + encodeURIComponent(q),
   forum: (q) => "https://www.google.com/search?q=" + encodeURIComponent(`site:forum.fractalaudio.com "${q}"`),
+  // Equipboard's community-sourced pages of who plays which gear (every variant and reissue).
+  equipboard: (q) => "https://equipboard.com/search?search_term=" + encodeURIComponent(gearQuery(q)).replace(/%20/g, "+"),
 };
 
+// Brand and model only, for a site search: "'65 blackface Fender DLX Reverb" -> "Fender Deluxe Reverb",
+// "1981 Marshall JMP 2204 50W Master Volume Head" -> "Marshall JMP 2204".
+const GEAR_ABBR = { dlx: "Deluxe", rvrb: "Reverb", verb: "Reverb", jmp: "JMP" };
+const GEAR_SKIP = new Set(("blackface silverface brownface blonde tweed head combo master volume mv reissue ri vintage " +
+  "custom shop handwired hand-wired version ver mk mkii channel ch mode normal bright").split(" "));
+function gearQuery(name) {
+  return (name || "").split(/[,(]/)[0].split(/\s+/)
+    .filter((w, i) => !/^['’]\d{2}s?$/.test(w) && !(i === 0 && /^\d{2}s?$/.test(w)) && !/^(19|20)\d{2}s?$/.test(w) && !/^\d+w$/i.test(w) && !GEAR_SKIP.has(w.toLowerCase()))
+    .map((w) => GEAR_ABBR[w.toLowerCase()] || w)
+    .join(" ").trim() || name;
+}
+
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, action) {
   const t = $("toast");
   t.textContent = msg;
+  if (action) {
+    const b = document.createElement("button");
+    b.className = "toast-action";
+    b.textContent = action.label;
+    b.onclick = () => { t.classList.add("hidden"); action.run(); };
+    t.append(b);
+  }
   t.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.add("hidden"), 3500);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), action ? 8000 : 3500);
 }
 
 // ---------- photos ----------
@@ -145,13 +166,26 @@ async function resetPhoto(model) {
   await invoke("remove_user_photo", { model });
   userPhotos.set(nameKey(model), null);
   redraw();
-  toast("Back to the default photo");
+  toast("Back to the default photo", { label: "Undo", run: () => undoPhoto(model) });
 }
 
 async function noPhoto(model) {
   await invoke("set_no_photo", { model });
   userPhotos.set(nameKey(model), "none");
   redraw();
+  toast("Photo hidden", { label: "Undo", run: () => undoPhoto(model) });
+}
+
+async function undoPhoto(model) {
+  try {
+    await invoke("restore_user_photo", { model });
+  } catch (e) {
+    toast(String(e));
+    return;
+  }
+  userPhotos.set(nameKey(model), (await invoke("get_user_photo", { model })) || null);
+  redraw();
+  toast("Photo restored");
 }
 
 async function copyPhoto(src, model) {
@@ -288,6 +322,11 @@ function morePanel(kind, model, info, mic) {
       openUrl(search.youtube(real + (kind === "amp" ? " amp demo" : kind === "drive" ? " pedal demo" : " cab"))), "pill"),
     linkEl("Photos", () => openUrl(search.images(real)), "pill"),
   );
+  if (kind !== "cab") {
+    const who = linkEl("Who plays it", () => openUrl(search.equipboard(real)), "pill");
+    who.title = "Artists known to use the real " + (kind === "drive" ? "pedal" : "amp") + ", with sources (Equipboard)";
+    links.append(who);
+  }
   box.append(links);
   return box;
 }
@@ -324,14 +363,14 @@ function cardHead(slot, card) {
 
 // "Type #12": the unit's model list differs from the bundled one (another unit or
 // firmware) and this entry hasn't been learned yet.
-const isUnlearned = (model) => /^Type #\d+$/.test(model || "");
+const isUnlearned = (model) => /^Type #(\d+|\?)$/.test(model || "");
 const UNLEARNED_HELP = "AmpLens hasn't learned this unit's list yet. Click the block in the editor once, " +
   "or run \u201cRefresh after New Firmware\u201d in the editor to teach it every name at once.";
 
 function titleBlock(kind, model, info) {
   const box = el("div", "title");
   if (isUnlearned(model)) {
-    box.append(el("div", "real", `Unknown ${kind} (${model.slice(5)})`));
+    box.append(el("div", "real", model === "Type #?" ? `Unknown ${kind}` : `Unknown ${kind} (${model.slice(5)})`));
     box.append(el("div", "model", UNLEARNED_HELP));
     return box;
   }
@@ -388,7 +427,7 @@ function renderModelCard(slot) {
 // Channel changed to one not read yet, and reading on channel change is off.
 function staleNote(slot, card) {
   const w = el("div", "waiting");
-  w.append(document.createTextNode(`Channel ${slot.channel || ""} hasn't been read yet. `));
+  w.append(document.createTextNode(`Not read yet${slot.channel ? " (channel " + slot.channel + ")" : ""}. `));
   const a = linkEl("Read it now", refreshModels);
   a.title = "Can undo unsaved scene edits unless Scene Revert is on";
   w.append(a);
@@ -593,6 +632,7 @@ function renderNamCard(slot) {
     links.append(
       linkEl("Videos", () => openUrl(search.youtube(real + " demo")), "pill"),
       linkEl("Photos", () => openUrl(search.images(real)), "pill"),
+      linkEl("Who plays it", () => openUrl(search.equipboard(real)), "pill"),
     );
     box.append(links);
     card.append(box);
@@ -853,6 +893,7 @@ async function openSettings() {
   sel.value = settings.port_filter || "";
   $("s-poll").checked = settings.poll;
   $("s-chan").checked = settings.read_on_channel !== false;
+  $("s-fx").checked = settings.read_fx_on_preset !== false;
   $("s-status").value = String(settings.status_ms || 1000);
   $("s-top").checked = settings.always_on_top;
   $("s-log").checked = settings.log;
@@ -892,6 +933,7 @@ async function saveSettings() {
     ...settings,
     poll: $("s-poll").checked,
     read_on_channel: $("s-chan").checked,
+    read_fx_on_preset: $("s-fx").checked,
     status_ms: parseInt($("s-status").value, 10),
     port_filter: $("s-port").value,
     always_on_top: $("s-top").checked,
@@ -936,7 +978,7 @@ async function init() {
   $("g-search").addEventListener("input", renderGallery);
   for (const b of document.querySelectorAll(".g-tab")) b.onclick = () => switchGallery(b.dataset.kind);
   $("s-close").onclick = () => $("settings").classList.add("hidden");
-  for (const id of ["s-poll", "s-chan", "s-status", "s-port", "s-top", "s-log", "s-demo"]) {
+  for (const id of ["s-poll", "s-chan", "s-fx", "s-status", "s-port", "s-top", "s-log", "s-demo"]) {
     $(id).addEventListener("change", saveSettings);
   }
   $("s-folder").onclick = () => invoke("open_data_folder");

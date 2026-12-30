@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FM3 Connection Test (for AmpLens)</title>
+<style>
+  :root { --bg:#141517; --panel:#1d1f22; --line:#2e3135; --text:#e8e8e8; --muted:#9a9fa6; --accent:#f0a830; --ok:#5cc87a; --bad:#e06060; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 8px; }
+  button { font: inherit; background: #2a2d31; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .status { margin-top: 10px; color: var(--muted); }
+  .status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
+  .note { color: var(--muted); font-size: 13px; margin: 0; }
+  .note + .note { margin-top: 6px; }
+  ul.results { list-style: none; margin: 10px 0 0; padding: 0; }
+  ul.results li { padding: 5px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; }
+  ul.results li:first-child { border-top: 0; }
+  ul.results .mark { flex: none; width: 18px; text-align: center; }
+  ul.results .ok { color: var(--ok); } ul.results .bad { color: var(--bad); } ul.results .wait { color: var(--muted); }
+  ul.results small { color: var(--muted); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); }
+  pre { background: #0d0e0f; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 11px/1.45 ui-monospace, Menlo, monospace; color: #b9c0c8; height: 200px; overflow: auto; white-space: pre; margin: 10px 0 0; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 24px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>FM3 Connection Test</h1>
+  <p class="sub">Helps find out whether AmpLens can support the FM3. The FM3 connects to computers as a serial port rather than a MIDI device, so this page talks to it directly and records how it answers. It takes about five minutes. Use Chrome or Edge on a computer (Safari and Firefox can't open serial ports).</p>
+
+  <div class="card">
+    <h2>1. Connect (with FM3-Edit closed)</h2>
+    <p class="note">Quit FM3-Edit first: usually only one program at a time can use the FM3's connection. Plug in the FM3 over USB and load a <b>saved</b> preset, ideally one with an Amp and a Drive block. Then click Connect and choose the FM3 in Chrome's list. On a Mac it's usually called “FM3” or has “usbmodem” in its name; on Windows it's a “USB Serial Device (COM…)” (the FM3 USB driver must be installed, as it already is if FM3-Edit works).</p>
+    <div class="row"><button id="connect" class="primary">Connect</button><button id="disconnect" disabled>Disconnect</button></div>
+    <div id="status" class="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Ask the FM3 some questions</h2>
+    <p class="note">The page asks only read-only questions: which blocks are in the preset, the preset's name, the scene, and which amp and drive models are selected. Nothing on the FM3 changes. You might hear a very short blip while it asks for the models.</p>
+    <div class="row"><button id="run" class="primary" disabled>Run the tests</button></div>
+    <ul class="results" id="results"></ul>
+  </div>
+
+  <div class="card">
+    <h2>3. Change things on the FM3 itself</h2>
+    <p class="note">Click the button, then for about 20 seconds use the FM3's own knobs and footswitches: change the amp type twice, switch a scene, and load another preset. This shows whether the FM3 announces changes on its own.</p>
+    <div class="row"><button id="listen" disabled>Starting this step</button></div>
+  </div>
+
+  <div class="card">
+    <h2>4. Try it with FM3-Edit open</h2>
+    <p class="note">Click Disconnect (step 1). Open FM3-Edit and wait until it shows it's connected. Then click the button below. It tries to connect while FM3-Edit is running, which tells us whether AmpLens could run next to the editor.</p>
+    <div class="row"><button id="shared" disabled>Connect while FM3-Edit is open</button></div>
+    <div id="shared-q" hidden>
+      <p class="note" style="margin-top:10px">Now change something in FM3-Edit (for example the amp type). Does FM3-Edit still work normally?</p>
+      <div class="row"><button data-answer="FM3-Edit still works normally">Yes, it still works</button><button data-answer="FM3-Edit lost its connection or misbehaved">No, it lost its connection</button></div>
+    </div>
+    <div id="shared-status" class="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>5. Save and send</h2>
+    <div class="row" style="margin-top:0">
+      <button id="save" class="primary" disabled>Save recording</button>
+      <button id="copy" disabled>Copy to clipboard</button>
+      <span class="count" id="count">0 messages</span>
+    </div>
+    <p class="note" style="margin-top:10px">Send the saved file (FM3-recording.txt, usually in your Downloads folder) to whoever asked you to run this. It holds only the messages exchanged with the FM3, the results above and your browser version.</p>
+    <pre id="live"></pre>
+  </div>
+
+  <footer>Made for <a href="https://github.com/Shayshez/AmpLens" target="_blank" rel="noopener">AmpLens</a> · Created by Shay Shezifi · <a href="https://synthesis.guru" target="_blank" rel="noopener">synthesis.guru</a></footer>
+</main>
+
+<script>
+const FM3 = 0x11;
+const AMP_BLOCKS = [58, 59, 60, 61], DRIVE_BLOCKS = [118, 119, 120, 121], CAB_BLOCKS = [62, 63, 64, 65];
+const BLOCK_NAMES = {};
+AMP_BLOCKS.forEach((b, i) => (BLOCK_NAMES[b] = "Amp " + (i + 1)));
+CAB_BLOCKS.forEach((b, i) => (BLOCK_NAMES[b] = "Cab " + (i + 1)));
+DRIVE_BLOCKS.forEach((b, i) => (BLOCK_NAMES[b] = "Drive " + (i + 1)));
+
+const $ = (id) => document.getElementById(id);
+const lines = [];
+let port = null, reader = null, t0 = performance.now(), count = 0, deviceId = FM3;
+let buf = [], stray = [], waiters = [];
+
+function osName() {
+  const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+  const ua = navigator.userAgent;
+  if (/mac/i.test(p) || /Mac OS X/.test(ua)) return "macOS";
+  if (/win/i.test(p) || /Windows/.test(ua)) return "Windows";
+  if (/linux/i.test(p) || /Linux/.test(ua)) return "Linux";
+  return p || "unknown";
+}
+const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+const now = () => ((performance.now() - t0) / 1000).toFixed(3).padStart(9);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function log(line) {
+  lines.push(line);
+  const live = $("live");
+  const atBottom = live.scrollTop + live.clientHeight >= live.scrollHeight - 4;
+  live.textContent = lines.slice(-400).join("\n");
+  if (atBottom) live.scrollTop = live.scrollHeight;
+  $("save").disabled = $("copy").disabled = false;
+}
+
+function setStatus(el, text, kind) {
+  el.textContent = text;
+  el.className = "status" + (kind ? " " + kind : "");
+}
+
+// ---------- SysEx helpers ----------
+function frame(func, data) {
+  const body = [0xF0, 0x00, 0x01, 0x74, deviceId, func, ...data];
+  return new Uint8Array([...body, body.reduce((a, b) => a ^ b, 0) & 0x7F, 0xF7]);
+}
+const split14 = (v) => [v & 0x7F, (v >> 7) & 0x7F];
+const join14 = (lo, hi) => (lo & 0x7F) | ((hi & 0x7F) << 7);
+const paramQuery = (block, param) => frame(0x01, [0x10, 0x00, ...split14(block), ...split14(param)]);
+const clean = (bytes) => Array.from(bytes, (b) => (b >= 0x20 && b <= 0x7E ? String.fromCharCode(b) : " ")).join("").trim();
+
+function unpack7(septets) {
+  const out = []; let acc = 0, bits = 0;
+  outer: for (const s of septets) {
+    acc = (acc << 7) | (s & 0x7F); bits += 7;
+    while (bits >= 8) { bits -= 8; const byte = (acc >> bits) & 0xFF; if (byte === 0) break outer; out.push(byte); }
+    acc &= (1 << bits) - 1;
+  }
+  return clean(out);
+}
+const looksLikeName = (s) => s && /[A-Za-z0-9]/.test(s) && /^[A-Za-z0-9 +\-#/'.&()!,:]+$/.test(s);
+function paramText(f) {
+  const data = f.slice(6, -2);
+  const at15 = unpack7(data.slice(15));
+  if (looksLikeName(at15)) return at15;
+  const at11 = unpack7(data.slice(11));
+  return looksLikeName(at11) ? at11 : at15;
+}
+const isFractal = (f) => f.length >= 8 && f[0] === 0xF0 && f[1] === 0x00 && f[2] === 0x01 && f[3] === 0x74;
+
+// ---------- serial I/O ----------
+function onFrame(f) {
+  count++;
+  $("count").textContent = count + (count === 1 ? " message" : " messages");
+  log(`${now()}  IN   ${hex(f)}`);
+  if (isFractal(f)) {
+    for (const w of [...waiters]) if (w.match(f)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(f); }
+  }
+}
+
+function flushStray() {
+  if (stray.length) { log(`${now()}  RAW  ${hex(stray)}`); stray = []; }
+}
+
+function onBytes(chunk) {
+  for (const b of chunk) {
+    if (b === 0xF0) { flushStray(); buf = [b]; }
+    else if (buf.length) { buf.push(b); if (b === 0xF7) { onFrame(new Uint8Array(buf)); buf = []; } else if (buf.length > 4096) { stray.push(...buf); buf = []; } }
+    else stray.push(b);
+  }
+  if (stray.length >= 64) flushStray();
+}
+
+async function readLoop() {
+  while (port && port.readable) {
+    reader = port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (value) onBytes(value);
+      }
+    } catch (e) {
+      log(`${now()}  --   read stopped: ${e.message}`);
+    } finally {
+      reader.releaseLock();
+      reader = null;
+    }
+    break;
+  }
+  flushStray();
+}
+
+async function send(bytes) {
+  const w = port.writable.getWriter();
+  try { await w.write(bytes); log(`${now()}  OUT  ${hex(bytes)}`); }
+  finally { w.releaseLock(); }
+}
+
+function waitFor(match, ms = 1500) {
+  return new Promise((resolve) => {
+    const w = { match, resolve };
+    waiters.push(w);
+    setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); resolve(null); } }, ms);
+  });
+}
+
+async function ask(bytes, func, extra) {
+  const reply = waitFor((f) => f[5] === func && (!extra || extra(f)));
+  await send(bytes);
+  return reply;
+}
+
+async function open(p) {
+  await p.open({ baudRate: 115200, bufferSize: 65536 });
+  port = p;
+  const info = p.getInfo ? p.getInfo() : {};
+  log(`${now()}  --   opened port ${JSON.stringify(info)}`);
+  readLoop();
+}
+
+async function close() {
+  if (!port) return;
+  const p = port;
+  port = null;
+  try { if (reader) await reader.cancel(); } catch {}
+  await sleep(50);
+  try { await p.close(); } catch (e) { log(`${now()}  --   close: ${e.message}`); }
+  log(`${now()}  --   disconnected`);
+}
+
+async function pickPort() {
+  const granted = await navigator.serial.getPorts();
+  if (granted.length === 1) return granted[0];
+  return navigator.serial.requestPort();
+}
+
+// ---------- UI ----------
+function result(label) {
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="mark wait">…</span><span><b></b> <small></small></span>`;
+  li.querySelector("b").textContent = label;
+  $("results").append(li);
+  return (ok, detail) => {
+    const m = li.querySelector(".mark");
+    m.textContent = ok ? "✓" : "✗";
+    m.className = "mark " + (ok ? "ok" : "bad");
+    li.querySelector("small").textContent = detail || "";
+    log(`${now()}  ###  RESULT ${label}: ${ok ? "OK" : "NO ANSWER"}${detail ? " (" + detail + ")" : ""}`);
+  };
+}
+
+function setConnected(on) {
+  $("connect").disabled = on;
+  $("disconnect").disabled = !on;
+  $("run").disabled = !on;
+  $("listen").disabled = !on;
+  $("shared").disabled = on;
+}
+
+async function connect() {
+  if (!navigator.serial) {
+    setStatus($("status"), "This browser can't open serial ports. Please open this file in Chrome or Edge on a computer.", "bad");
+    return;
+  }
+  try {
+    const p = await navigator.serial.requestPort();
+    await open(p);
+    setStatus($("status"), "Connected. Now run the tests in step 2.", "ok");
+    setConnected(true);
+  } catch (e) {
+    log(`${now()}  --   connect failed: ${e.name}: ${e.message}`);
+    setStatus($("status"), e.name === "NotFoundError" ? "No port was chosen. Click Connect again and pick the FM3." : "Couldn't open the port (" + e.message + "). Make sure FM3-Edit is closed, then try again.", "bad");
+  }
+}
+
+async function runTests() {
+  $("run").disabled = true;
+  $("results").innerHTML = "";
+  log(`${now()}  ###  STEP 2: tests`);
+
+  let done = result("Block list");
+  let f = await ask(frame(0x13, []), 0x13);
+  let blocks = [];
+  if (f) {
+    deviceId = f[4];
+    const data = f.slice(6, -2);
+    for (let i = 0; i + 2 < data.length; i += 3) blocks.push(join14(data[i], data[i + 1]));
+    done(true, blocks.map((b) => BLOCK_NAMES[b] || "#" + b).join(", ") || "no blocks reported");
+  } else done(false, "the FM3 didn't answer");
+
+  done = result("Preset name");
+  f = await ask(frame(0x0D, [0x7F, 0x7F]), 0x0D);
+  if (f) {
+    const d = f.slice(6, -2), name = [];
+    for (const b of d.slice(2)) { if (b === 0) break; name.push(b); }
+    done(true, `${join14(d[0], d[1])}: ${clean(name)}`);
+  }
+  else done(false);
+
+  done = result("Scene");
+  f = await ask(frame(0x0C, [0x7F]), 0x0C);
+  done(!!f, f ? "scene " + ((f[6] & 7) + 1) : "");
+
+  const amps = blocks.filter((b) => AMP_BLOCKS.includes(b));
+  const drives = blocks.filter((b) => DRIVE_BLOCKS.includes(b));
+  for (const b of amps.length ? amps : [58]) {
+    for (const p of [0, 10]) {
+      done = result(`${BLOCK_NAMES[b]} model (parameter ${p})`);
+      f = await ask(paramQuery(b, p), 0x01, (r) => r[6] === 0x10 && join14(r[8], r[9]) === b && join14(r[10], r[11]) === p);
+      done(!!f, f ? "answer: " + (paramText(f) || "(no text)") : "");
+    }
+  }
+  for (const b of drives.length ? drives : [118]) {
+    done = result(`${BLOCK_NAMES[b]} model`);
+    f = await ask(paramQuery(b, 0), 0x01, (r) => r[6] === 0x10 && join14(r[8], r[9]) === b);
+    done(!!f, f ? "answer: " + (paramText(f) || "(no text)") : "");
+  }
+  $("run").disabled = false;
+}
+
+async function connectShared() {
+  log(`${now()}  ###  STEP 4: connect while FM3-Edit is open`);
+  const st = $("shared-status");
+  try {
+    const p = await pickPort();
+    await open(p);
+  } catch (e) {
+    log(`${now()}  ###  RESULT shared connection: FAILED (${e.name}: ${e.message})`);
+    setStatus(st, "Couldn't connect while FM3-Edit is open. That's a useful answer too: please save and send the recording (step 5).", "bad");
+    return;
+  }
+  setConnected(true);
+  const f = await ask(frame(0x13, []), 0x13);
+  log(`${now()}  ###  RESULT shared connection: OPENED, ${f ? "the FM3 answered" : "no answer from the FM3"}`);
+  setStatus(st, f ? "Connected next to FM3-Edit and the FM3 answered." : "The port opened next to FM3-Edit, but the FM3 didn't answer.", f ? "ok" : "bad");
+  $("shared-q").hidden = false;
+}
+
+function save() {
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "FM3-recording.txt";
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+log(`# FM3 Connection Test for AmpLens`);
+log(`# Started ${new Date().toISOString()}`);
+log(`# Browser ${navigator.userAgent}`);
+  log(`# System: ${osName()}`);
+log(`# Web Serial available: ${!!navigator.serial}`);
+$("save").disabled = $("copy").disabled = true;
+if (!navigator.serial) setStatus($("status"), "This browser can't open serial ports. Please open this file in Chrome or Edge on a computer.", "bad");
+
+$("connect").onclick = connect;
+$("disconnect").onclick = async () => { await close(); setConnected(false); setStatus($("status"), "Disconnected."); };
+$("run").onclick = runTests;
+$("listen").onclick = () => { log(`${now()}  ###  STEP 3: changing things on the FM3 itself`); $("listen").textContent = "Recording, go ahead"; };
+$("shared").onclick = connectShared;
+document.querySelectorAll("[data-answer]").forEach((b) => (b.onclick = () => {
+  log(`${now()}  ###  USER: ${b.dataset.answer}`);
+  setStatus($("shared-status"), "Thanks. Now save and send the recording (step 5).", "ok");
+}));
+$("save").onclick = save;
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(lines.join("\n")); $("copy").textContent = "Copied"; }
+  catch { $("copy").textContent = "Copy failed, use Save"; }
+  setTimeout(() => ($("copy").textContent = "Copy to clipboard"), 2000);
+};
+</script>
+</body>
+</html>

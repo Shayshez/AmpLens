@@ -236,6 +236,11 @@ fn remove_user_photo(app: AppHandle, model: String) {
 }
 
 #[tauri::command]
+fn restore_user_photo(app: AppHandle, model: String) -> Result<(), String> {
+    photos::restore(&photo_dir(&app)?, &model)
+}
+
+#[tauri::command]
 fn open_link(app: AppHandle, url: String) {
     if url.starts_with("https://") {
         let _ = app.opener().open_url(url, None::<&str>);
@@ -258,7 +263,8 @@ fn main() {
                 settings: Mutex::new(settings),
                 state: Mutex::new(AppState::default()),
                 db: db::Catalogs::load(cfg.as_deref()),
-                cache: Mutex::new(std::collections::HashMap::new()),
+                cache: Mutex::new(engine::load_cache(cfg.as_deref())),
+                cache_dirty: std::sync::atomic::AtomicBool::new(false),
                 nam: Mutex::new(nam::NamLib::default()),
                 learned: Mutex::new(engine::load_learned(cfg.as_deref())),
                 config: cfg.clone(),
@@ -270,7 +276,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_state, get_settings, set_settings, list_ports, open_data_folder, open_link,
-            get_user_photo, save_photo_data, save_photo_url, paste_photo, remove_user_photo,
+            get_user_photo, save_photo_data, save_photo_url, paste_photo, remove_user_photo, restore_user_photo,
             set_no_photo, list_user_photos, get_models, refresh_models, copy_text,
             get_nam_status, add_nam_folder, remove_nam_folder, rescan_nam, get_nam_image
         ])

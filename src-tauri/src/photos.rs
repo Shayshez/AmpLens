@@ -70,13 +70,46 @@ pub fn list(config: &Path) -> Vec<String> {
     keys
 }
 
+/// Removed and replaced photos are kept here, one per model, so a slip can be undone.
+fn deleted_dir(config: &Path) -> PathBuf {
+    dir(config).join("Deleted")
+}
+
+fn find_deleted(config: &Path, model: &str) -> Option<PathBuf> {
+    let key = name_key(model);
+    EXTS.iter().map(|e| deleted_dir(config).join(format!("{key}.{e}"))).find(|p| p.exists())
+}
+
+/// Take the user's photo off this model. The file moves to photos/Deleted
+/// (replacing any older copy for the same model) instead of being erased.
 pub fn remove(config: &Path, model: &str) {
     let _ = std::fs::remove_file(none_marker(config, model));
-    while let Some(p) = find(config, model) {
-        if std::fs::remove_file(&p).is_err() {
+    if find(config, model).is_none() {
+        return;
+    }
+    let _ = std::fs::create_dir_all(deleted_dir(config));
+    while let Some(old) = find_deleted(config, model) {
+        if std::fs::remove_file(&old).is_err() {
             break;
         }
     }
+    while let Some(p) = find(config, model) {
+        let target = deleted_dir(config).join(p.file_name().unwrap_or_default());
+        if std::fs::rename(&p, &target).is_err() && std::fs::remove_file(&p).is_err() {
+            break;
+        }
+    }
+}
+
+/// Undo `remove` or `set_none`: bring back the last removed photo, if there is one.
+pub fn restore(config: &Path, model: &str) -> Result<(), String> {
+    let _ = std::fs::remove_file(none_marker(config, model));
+    let Some(saved) = find_deleted(config, model) else { return Ok(()) };
+    if find(config, model).is_some() {
+        return Err("This model already has a new photo.".into());
+    }
+    let target = dir(config).join(saved.file_name().unwrap_or_default());
+    std::fs::rename(&saved, &target).map_err(|e| e.to_string())
 }
 
 pub fn save_bytes(config: &Path, model: &str, bytes: &[u8]) -> Result<(), String> {
@@ -195,5 +228,37 @@ mod tests {
     #[test]
     fn decodes_file_urls() {
         assert_eq!(percent_decode("/Users/me/My%20Amp.jpg"), "/Users/me/My Amp.jpg");
+    }
+}
+
+#[cfg(test)]
+mod undo_tests {
+    use super::*;
+
+    const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 1, 2, 3, 4];
+    const JPG: &[u8] = &[0xFF, 0xD8, 0xFF, 9, 9];
+
+    #[test]
+    fn removed_and_hidden_photos_can_be_brought_back() {
+        let tmp = std::env::temp_dir().join(format!("amplens-photos-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        save_bytes(&tmp, "Plexi 100W High", PNG).unwrap();
+        remove(&tmp, "Plexi 100W High");
+        assert!(get(&tmp, "Plexi 100W High").is_none());
+        restore(&tmp, "Plexi 100W High").unwrap();
+        assert!(get(&tmp, "Plexi 100W High").unwrap().starts_with("data:image/png"));
+
+        set_none(&tmp, "Plexi 100W High").unwrap();
+        assert_eq!(get(&tmp, "Plexi 100W High").as_deref(), Some("none"));
+        restore(&tmp, "Plexi 100W High").unwrap();
+        assert!(get(&tmp, "Plexi 100W High").unwrap().starts_with("data:image/png"));
+
+        // Replacing a photo keeps the previous one too, and only the latest copy.
+        save_bytes(&tmp, "Plexi 100W High", JPG).unwrap();
+        remove(&tmp, "Plexi 100W High");
+        restore(&tmp, "Plexi 100W High").unwrap();
+        assert!(get(&tmp, "Plexi 100W High").unwrap().starts_with("data:image/jpeg"));
+        assert_eq!(list(&tmp), vec![name_key("Plexi 100W High")]);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }

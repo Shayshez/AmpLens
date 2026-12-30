@@ -285,3 +285,8 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; f
 .tgroup { cursor: grab; }
 .tgroup.dragging { opacity: .4; }
 .tgroup.drop-before { box-shadow: -3px 0 0 var(--text); }
+/* Names and details in the cards can be selected and copied (the rest of the window can't). */
+.title, .facts, .cab-text, .card .waiting, .g-text { user-select: text; -webkit-user-select: text; cursor: text; }
+.title a, .cab-text a, .card .waiting a { cursor: pointer; }
+.toast-action { margin-left: 10px; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+.toast-action:hover { border-color: var(--muted); }

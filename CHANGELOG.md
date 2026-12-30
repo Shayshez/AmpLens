@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1 (30 December 2026)
+
+### New
+- **Who plays it.** A new link under More on amp, drive and NAM cards searches Equipboard for the real gear (brand and model only), where the community lists the artists known to use it, with a source for each.
+- **Undo for photos.** Reset and No photo show an Undo button for a few seconds. Removed or replaced photos are no longer erased: the last one for each model is kept in the Deleted folder inside AmpLens's photos folder.
+- **Copy names.** Amp, drive, cab and NAM names and details in the cards can now be selected and copied.
+
+### Fixed
+- **Fewer audio gaps when changing presets.** Asking a block for its model makes a short gap in the sound. AmpLens now remembers every preset and channel it has read, also after a restart, so it asks only the first time. With FM9-Edit open, amps aren't asked at all: the editor reads them itself and AmpLens uses its answers. Drives, cabs and NAM are asked right away, so their gap lands together with the preset change, and Legacy IR cabs get one question instead of five. A new setting, “Read drives, cabs and NAM on preset changes”, turns those questions off: their cards then wait until you click Read it now.
+- **Axe-Fx III amp names on newer firmware.** The Axe-Fx III (firmware 32 and later) keeps the amp type in parameter 0, not parameter 10 like the FM9, so the card showed a setting instead (for example “1000.0 pF”). AmpLens now asks parameter 0 on the Axe-Fx III. If a unit answers with a setting instead of a model, AmpLens tries the other parameter right away and remembers which one works, and as a last resort learns it when the editor reads the block. Thanks to [AxeRecall](https://github.com/kashbi/AxeRecall) for showing where the Axe-Fx III keeps it. Name lists learned by earlier versions are relearned.
+
 ## 0.2.0
 
 ### New

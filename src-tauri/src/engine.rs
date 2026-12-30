@@ -38,6 +38,9 @@ pub struct Settings {
     /// Ask for the model when a scene / channel change lands on a channel not seen yet.
     /// On the unit this can undo unsaved scene edits unless Scene Revert is on.
     pub read_on_channel: bool,
+    /// Ask drives, cabs and NAM blocks for their model after a preset or channel change.
+    /// Each question is a short audible gap; off = their cards offer "Read it now".
+    pub read_fx_on_preset: bool,
     /// Folders with .nam captures (and their photos), for NAM Player blocks.
     pub nam_folders: Vec<String>,
     /// Order of the block types, in the toggle row and the cards (drag to reorder).
@@ -56,6 +59,7 @@ impl Default for Settings {
             demo: false,
             show: default_show(),
             read_on_channel: true,
+            read_fx_on_preset: true,
             nam_folders: Vec::new(),
             kind_order: ["amp", "nam", "drive", "cab"].iter().map(|s| s.to_string()).collect(),
         }
@@ -63,14 +67,16 @@ impl Default for Settings {
 }
 
 /// One cab slot inside a Cab block (each Cab block holds two).
-#[derive(Clone, Serialize, Default, Debug)]
+#[derive(Clone, Serialize, Deserialize, Default, Debug)]
+#[serde(default)]
 pub struct CabPart {
     pub model: String,
     pub mic: String,
     pub info: Option<Value>,
 }
 
-#[derive(Clone, Serialize, Default, Debug)]
+#[derive(Clone, Serialize, Deserialize, Default, Debug)]
+#[serde(default)]
 pub struct Slot {
     /// "amp1", "drive2", "cab1" ...
     pub id: String,
@@ -120,6 +126,8 @@ pub struct Shared {
     /// Models already seen, by preset + block + channel, so returning to a channel
     /// needs no question to the unit.
     pub cache: Mutex<HashMap<String, Slot>>,
+    /// The cache changed since it was last saved (it's kept between launches).
+    pub cache_dirty: AtomicBool,
     /// .nam files found in the NAM folders, by capture name.
     pub nam: Mutex<crate::nam::NamLib>,
     /// Model name lists learned from the unit itself, by "device|kind" (see resolve_list).
@@ -136,6 +144,19 @@ pub struct Learned {
     /// Number of entries, worked out from index / value (value = index / (count - 1)).
     pub count: usize,
     pub names: BTreeMap<usize, String>,
+    /// The parameter that holds the model type, when it isn't the FM9's (learned, see learn_type_param).
+    #[serde(default)]
+    pub param: Option<u16>,
+    /// The type parameter answered with a value ("1000.0 pF") instead of a model: its number
+    /// differs on this unit or firmware, so learn it the next time the editor reads the block.
+    #[serde(default)]
+    pub bad: bool,
+    /// Parameters already found not to hold the type (see mark_type_param_bad).
+    #[serde(default)]
+    pub tried: Vec<u16>,
+    /// The parameter just asked as the next candidate: its answer is accepted as the type.
+    #[serde(skip)]
+    pub probing: Option<u16>,
     /// While the editor refreshes its Block Definitions: the next index and when it last grew.
     #[serde(skip)]
     pub next: usize,
@@ -143,7 +164,7 @@ pub struct Learned {
     pub last: Option<Instant>,
 }
 
-const LEARNED_FILE: &str = "learned-lists.json";
+const LEARNED_FILE: &str = "learned-lists-v2.json";
 
 pub fn load_learned(config: Option<&std::path::Path>) -> HashMap<String, Learned> {
     config
@@ -214,19 +235,113 @@ fn resolve_list(shared: &Shared, device: &str, kind: &str, pd: &fx::ParamDisplay
     result
 }
 
+/// Where the type usually is. The FM9 keeps the amp type in parameter 10; the Axe-Fx III
+/// (firmware 32 and later, as AxeRecall found) and the FM3 keep it in parameter 0.
+fn default_type_param(device: &str, kind: &str) -> u16 {
+    match (kind, device) {
+        ("drive", _) => fx::PARAM_DRIVE_TYPE,
+        (_, "Axe-Fx III" | "FM3") => 0,
+        _ => fx::PARAM_AMP_TYPE,
+    }
+}
+
+/// Parameters worth trying for the type, in order.
+fn type_param_candidates(device: &str, kind: &str) -> Vec<u16> {
+    let mut c = vec![default_type_param(device, kind)];
+    for p in [fx::PARAM_AMP_TYPE, 0] {
+        if kind == "amp" && !c.contains(&p) {
+            c.push(p);
+        }
+    }
+    c
+}
+
+/// Which parameter holds the amp or drive type on this unit (the FM9's unless learned otherwise).
+fn type_param(shared: &Shared, device: &str, kind: &str) -> u16 {
+    shared
+        .learned
+        .lock()
+        .unwrap()
+        .get(&format!("{device}|{kind}"))
+        .and_then(|l| l.param)
+        .unwrap_or_else(|| default_type_param(device, kind))
+}
+
+/// A parameter value with a unit ("1000.0 pF", "-3.5 dB", "50 %"), not a model or a list index.
+fn looks_like_value(text: &str) -> bool {
+    let t = text.trim();
+    if t.is_empty() || t.parse::<usize>().is_ok() {
+        return false;
+    }
+    let t = t.strip_prefix(['-', '+']).unwrap_or(t);
+    let num_end = t.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(t.len());
+    if num_end == 0 || !t[..num_end].chars().any(|c| c.is_ascii_digit()) {
+        return false;
+    }
+    let unit = t[num_end..].trim();
+    unit.is_empty()
+        || ["pF", "nF", "uF", "\u{b5}F", "dB", "Hz", "kHz", "ms", "s", "%", "k", "K", "M", "V", "ohm", "\u{3a9}"].contains(&unit)
+}
+
+/// The type parameter gave a value instead of a model. Remember that, and return the next
+/// parameter to try, if any is left; otherwise wait for the editor to read the block
+/// (learn_type_param).
+fn mark_type_param_bad(shared: &Shared, device: &str, kind: &str, bad_param: u16) -> Option<u16> {
+    let mut map = shared.learned.lock().unwrap();
+    let entry = map.entry(format!("{device}|{kind}")).or_default();
+    entry.bad = true;
+    if entry.param == Some(bad_param) {
+        entry.param = None;
+    }
+    if !entry.tried.contains(&bad_param) {
+        entry.tried.push(bad_param);
+    }
+    let next = type_param_candidates(device, kind).into_iter().find(|p| !entry.tried.contains(p));
+    entry.probing = next;
+    save_learned(shared, &map);
+    next
+}
+
+/// When the editor reads a block it sends every parameter with its text. After a bad reply,
+/// the parameter whose text is a known model name is the type parameter on this unit.
+fn learn_type_param(shared: &Shared, device: &str, kind: &str, pd: &fx::ParamDisplay, bundled: &[String]) -> bool {
+    let text = pd.text.trim();
+    if text.is_empty() || looks_like_value(text) {
+        return false;
+    }
+    let mut map = shared.learned.lock().unwrap();
+    let entry = map.entry(format!("{device}|{kind}")).or_default();
+    if !entry.bad {
+        return false;
+    }
+    let known = bundled.iter().chain(entry.names.values()).any(|n| n.eq_ignore_ascii_case(text));
+    // The answer to a candidate we asked for counts even for a model not in our lists.
+    if !known && entry.probing != Some(pd.param) {
+        return false;
+    }
+    entry.param = Some(pd.param);
+    entry.bad = false;
+    entry.tried.clear();
+    entry.probing = None;
+    entry.count = 0;
+    entry.names.clear(); // a list learned before belonged to another parameter // worked out again from this parameter's replies
+    save_learned(shared, &map);
+    true
+}
+
 /// The editor refreshing its Block Definitions sends every list, one name per message,
 /// in order. Learn the amp, drive and DynaCab lists from the first block of each kind.
 fn learn_block_string(shared: &Shared, block: u16, param: u16, text: &str) {
-    let kind = if block == fx::AMP_BLOCKS[0] && param == fx::PARAM_AMP_TYPE {
+    let device = device_name(shared);
+    let kind = if block == fx::AMP_BLOCKS[0] && param == type_param(shared, &device, "amp") {
         "amp"
-    } else if block == fx::DRIVE_BLOCKS[0] && param == fx::PARAM_DRIVE_TYPE {
+    } else if block == fx::DRIVE_BLOCKS[0] && param == type_param(shared, &device, "drive") {
         "drive"
     } else if block == fx::CAB_BLOCKS[0] && param == fx::PARAM_CAB_DYNA[0] {
         "cab"
     } else {
         return;
     };
-    let device = device_name(shared);
     let mut map = shared.learned.lock().unwrap();
     let entry = map.entry(format!("{device}|{kind}")).or_default();
     // A pause of more than 2 s means a new refresh: start the list over.
@@ -264,7 +379,76 @@ fn remember(shared: &Shared, preset: &Option<String>, slot: &Slot) {
     let has_model = !slot.model.is_empty() || slot.parts.iter().any(|p| !p.model.is_empty());
     if let (true, Some(k)) = (has_model, cache_key(preset, slot.block, slot.channel)) {
         shared.cache.lock().unwrap().insert(k, slot.clone());
+        shared.cache_dirty.store(true, Ordering::Relaxed);
     }
+}
+
+const CACHE_FILE: &str = "model-cache.json";
+
+/// Models seen in earlier sessions, so presets read before need no question to the unit.
+pub fn load_cache(config: Option<&std::path::Path>) -> HashMap<String, Slot> {
+    config
+        .and_then(|d| std::fs::read_to_string(d.join(CACHE_FILE)).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+/// Save the cache without the database info (looked up again when restored).
+fn save_cache(shared: &Shared) {
+    let Some(d) = &shared.config else { return };
+    let slim: HashMap<String, Slot> = shared
+        .cache
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(k, v)| {
+            let mut v = v.clone();
+            v.info = None;
+            v.parts.iter_mut().for_each(|p| p.info = None);
+            (k.clone(), v)
+        })
+        .collect();
+    if let Ok(t) = serde_json::to_string(&slim) {
+        let _ = std::fs::create_dir_all(d);
+        let _ = std::fs::write(d.join(CACHE_FILE), t);
+    }
+}
+
+/// Copy a cached model into a slot, looking up its info again (the saved cache has none).
+fn fill_from_cache(shared: &Shared, slot: &mut Slot, c: &Slot) {
+    slot.model = c.model.clone();
+    slot.index = c.index;
+    slot.mode = c.mode.clone();
+    slot.parts = c.parts.clone();
+    slot.stale = false;
+    slot.info = c.info.clone().or_else(|| match slot.kind.as_str() {
+        "nam" if slot.model != "<EMPTY>" => nam_info(shared, &slot.model),
+        k => Kind::parse(k).and_then(|kind| shared.db.get(kind).lookup(&slot.model)),
+    });
+    for p in slot.parts.iter_mut().filter(|p| p.info.is_none() && !p.model.is_empty()) {
+        p.info = shared.db.cabs.lookup(&p.model);
+    }
+}
+
+/// Fill blocks from the cache when this preset and channel were seen before, so they don't
+/// have to be asked again. Returns the blocks that still need reading.
+fn restore_from_cache(app: &AppHandle, shared: &Shared, blocks: Vec<u16>) -> Vec<u16> {
+    if blocks.is_empty() {
+        return blocks;
+    }
+    let cache = shared.cache.lock().unwrap().clone();
+    let mut left = Vec::new();
+    publish(app, shared, |st| {
+        let preset = st.preset.clone();
+        for b in &blocks {
+            let Some(slot) = st.slots.iter_mut().find(|s| s.block == *b) else { continue };
+            match cache_key(&preset, slot.block, slot.channel).and_then(|k| cache.get(&k)) {
+                Some(c) => fill_from_cache(shared, slot, c),
+                None => left.push(*b),
+            }
+        }
+    });
+    left
 }
 
 /// What the main loop should read after a message: everything shown, or some blocks.
@@ -272,6 +456,42 @@ fn remember(shared: &Shared, preset: &Option<String>, slot: &Slot) {
 struct Need {
     all: bool,
     blocks: Vec<u16>,
+    /// Blocks whose model just arrived without AmpLens asking (FM9-Edit reads it too).
+    /// Cab blocks also report CAB_DETAIL + block when their DynaCab cabs arrived.
+    heard: Vec<u16>,
+    /// Cab blocks in DynaCab mode whose cabs and mics should be read next.
+    cab_detail: Vec<u16>,
+    /// (block, parameter) to ask next while looking for where this unit keeps the type.
+    probe: Vec<(u16, u16)>,
+}
+
+/// Key offset for "this cab's DynaCab cabs and mics" in the deferred and heard maps.
+const CAB_DETAIL: u16 = 10_000;
+
+/// How long to wait after a preset or channel change for the editor's own amp reads before
+/// asking. Only amps wait: FM9-Edit reads them itself (they're in its top bar). Drives, cabs
+/// and NAM are asked right away, so their short gap lands together with the preset change.
+const LISTEN_WAIT: Duration = Duration::from_millis(700);
+/// A DynaCab's cabs and mics: the editor sends them right after the mode when it reads the block.
+const CAB_DETAIL_WAIT: Duration = Duration::from_millis(150);
+
+/// Reads that are due: asked at least their wait ago and not answered by the editor's
+/// traffic meanwhile. `lookback` covers models that arrived just before AmpLens noticed
+/// the change (it notices a preset change only at its next preset-name check).
+fn due_reads(deferred: &mut HashMap<u16, (Instant, Duration)>, heard: &HashMap<u16, Instant>, now: Instant, lookback: Duration) -> Vec<u16> {
+    let mut due = Vec::new();
+    deferred.retain(|block, (asked, wait)| {
+        if now.duration_since(*asked) < *wait {
+            return true;
+        }
+        let since = asked.checked_sub(lookback).unwrap_or(*asked);
+        if !heard.get(block).is_some_and(|h| *h >= since) {
+            due.push(*block);
+        }
+        false
+    });
+    due.sort_unstable();
+    due
 }
 
 pub fn start(app: AppHandle, shared: Arc<Shared>) {
@@ -465,6 +685,7 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
 
     let mut last_status = Instant::now() - Duration::from_secs(60);
     let mut last_port_check = Instant::now();
+    let mut last_cache_save = Instant::now();
     // Asking a block for its model (0x01/0x10) makes that block glitch for a moment, and
     // when it lands right after a scene change it can undo unsaved scene edits (unless
     // Scene Revert is on). So models are read only on events: connect, preset change, a
@@ -474,6 +695,14 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
     // first read, so nothing is read before the preset is known.
     let mut read_all = false;
     let mut to_read: HashSet<u16> = HashSet::new();
+    // Reads caused by the unit (preset or channel changes) wait a moment: with FM9-Edit open
+    // the editor asks for the amp model itself, and AmpLens hears the answer without asking,
+    // so the block doesn't glitch twice. See due_reads.
+    let mut deferred: HashMap<u16, (Instant, Duration)> = HashMap::new();
+    let mut heard_at: HashMap<u16, Instant> = HashMap::new();
+    let mut pending_all: Option<Instant> = None;
+    let mut pending_blocks: Vec<u16> = Vec::new();
+    let mut pending_probes: Vec<(u16, u16)> = Vec::new();
     let mut shown: Vec<String> = settings.show.clone();
 
     loop {
@@ -496,8 +725,18 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                     });
                 }
                 let need = handle(app, shared, p.message);
-                read_all |= need.all;
-                to_read.extend(need.blocks);
+                let now = Instant::now();
+                for b in need.heard {
+                    heard_at.insert(b, now);
+                }
+                if need.all {
+                    pending_all.get_or_insert(now);
+                }
+                pending_blocks.extend(need.blocks);
+                pending_probes.extend(need.probe);
+                for b in need.cab_detail {
+                    deferred.entry(CAB_DETAIL + b).or_insert((now, CAB_DETAIL_WAIT));
+                }
             }
         }
 
@@ -530,7 +769,54 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                     read_all = false;
                     to_read.extend(slots.iter().map(|s| s.block));
                 }
+                // Amps wait for the editor's own reads; everything else is read right away.
+                let mut immediate: Vec<u16> = Vec::new();
+                let mut changed: Vec<(u16, Instant)> = Vec::new();
+                if let Some(t) = pending_all.take() {
+                    changed.extend(slots.iter().map(|s| (s.block, t)));
+                }
+                changed.extend(pending_blocks.drain(..).map(|b| (b, Instant::now())));
+                for (b, t) in changed {
+                    if slots.iter().any(|s| s.block == b && s.kind == "amp") {
+                        deferred.entry(b).or_insert((t, LISTEN_WAIT));
+                    } else if !immediate.contains(&b) {
+                        immediate.push(b);
+                    }
+                }
+                let lookback = Duration::from_millis(now_settings.status_ms.max(250) + 700);
+                let (detail, mut due): (Vec<u16>, Vec<u16>) =
+                    due_reads(&mut deferred, &heard_at, Instant::now(), lookback).into_iter().partition(|k| *k >= CAB_DETAIL);
+                due.extend(immediate.into_iter().filter(|b| !due.contains(b)).collect::<Vec<_>>());
+                let left = restore_from_cache(app, shared, due);
+                if now_settings.read_fx_on_preset {
+                    to_read.extend(left);
+                } else {
+                    // Drives, cabs and NAM wait for "Read it now" (each question is audible).
+                    let fx_kind = |b: &u16| slots.iter().any(|s| s.block == *b && matches!(s.kind.as_str(), "drive" | "cab" | "nam"));
+                    let (wait, read): (Vec<u16>, Vec<u16>) = left.into_iter().partition(fx_kind);
+                    to_read.extend(read);
+                    if !wait.is_empty() {
+                        publish(app, shared, |st| {
+                            for s in st.slots.iter_mut().filter(|s| wait.contains(&s.block)) {
+                                s.stale = true;
+                            }
+                        });
+                    }
+                }
+                for (block, param) in pending_probes.drain(..) {
+                    queries.push(fx::query_param_display(device, block, param));
+                }
+                // DynaCab cabs and mics, only for cabs that turned out to be in DynaCab mode.
+                for k in detail {
+                    let block = k - CAB_DETAIL;
+                    if slots.iter().any(|s| s.block == block && now_settings.show.contains(&s.id) && s.present != Some(false)) {
+                        for p in fx::PARAM_CAB_DYNA.iter().chain(fx::PARAM_CAB_MIC.iter()) {
+                            queries.push(fx::query_param_display(device, block, *p));
+                        }
+                    }
+                }
                 if !to_read.is_empty() {
+                    let dname = device_name(&shared);
                     for s in slots.iter().filter(|s| {
                         to_read.contains(&s.block) && now_settings.show.contains(&s.id) && s.present != Some(false)
                     }) {
@@ -538,14 +824,11 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                             queries.push(fx::query_param_display(device, s.block, fx::PARAM_NAM_CAPTURE));
                         }
                         match Kind::parse(&s.kind) {
-                            Some(Kind::Amp) => queries.push(fx::query_param_display(device, s.block, fx::PARAM_AMP_TYPE)),
-                            Some(Kind::Drive) => queries.push(fx::query_param_display(device, s.block, fx::PARAM_DRIVE_TYPE)),
-                            Some(Kind::Cab) => {
-                                queries.push(fx::query_param_display(device, s.block, fx::PARAM_CAB_MODE));
-                                for p in fx::PARAM_CAB_DYNA.iter().chain(fx::PARAM_CAB_MIC.iter()) {
-                                    queries.push(fx::query_param_display(device, s.block, *p));
-                                }
-                            }
+                            Some(Kind::Amp) => queries.push(fx::query_param_display(device, s.block, type_param(&shared, &dname, "amp"))),
+                            Some(Kind::Drive) => queries.push(fx::query_param_display(device, s.block, type_param(&shared, &dname, "drive"))),
+                            // Only the mode first: asking a cab block several questions is
+                            // audible, and a Legacy IR cab has no DynaCab cabs to read.
+                            Some(Kind::Cab) => queries.push(fx::query_param_display(device, s.block, fx::PARAM_CAB_MODE)),
                             None => {}
                         }
                     }
@@ -561,7 +844,13 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
             }
         }
 
-        // 4. Is the port still there?
+        // 4. Keep the model cache for next time (at most every few seconds).
+        if last_cache_save.elapsed() > Duration::from_secs(5) && shared.cache_dirty.swap(false, Ordering::Relaxed) {
+            last_cache_save = Instant::now();
+            save_cache(shared);
+        }
+
+        // 5. Is the port still there?
         if last_port_check.elapsed() > Duration::from_secs(2) {
             last_port_check = Instant::now();
             if !list_input_ports().iter().any(|n| n == &in_name) {
@@ -600,6 +889,7 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                 text
             };
             let info = if name == "<EMPTY>" { None } else { nam_info(shared, &name) };
+            need.heard.push(pd.block);
             publish(app, shared, |st| {
                 if let Some(slot) = st.slots.iter_mut().find(|s| s.block == pd.block) {
                     slot.model = name;
@@ -614,14 +904,31 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
             let db = &shared.db;
             match kind {
                 Kind::Amp | Kind::Drive => {
-                    let wanted = if kind == Kind::Amp { fx::PARAM_AMP_TYPE } else { fx::PARAM_DRIVE_TYPE };
-                    if pd.param != wanted {
-                        return need;
-                    }
                     let cat = db.get(kind);
                     let device = device_name(shared);
+                    let wanted = type_param(shared, &device, kind.as_str());
+                    if pd.param != wanted && !learn_type_param(shared, &device, kind.as_str(), &pd, &cat.types) {
+                        return need;
+                    }
+                    if looks_like_value(&pd.text) {
+                        // Not a model: this unit keeps the type in another parameter. Ask the
+                        // next likely one right away.
+                        if let Some(next) = mark_type_param_bad(shared, &device, kind.as_str(), pd.param) {
+                            need.probe.push((pd.block, next));
+                        }
+                        publish(app, shared, |st| {
+                            if let Some(slot) = st.slots.iter_mut().find(|s| s.block == pd.block) {
+                                slot.index = None;
+                                slot.model = "Type #?".into();
+                                slot.info = None;
+                                slot.stale = false;
+                            }
+                        });
+                        return need;
+                    }
                     let (index, model) = resolve_list(shared, &device, kind.as_str(), &pd, &cat.types);
                     let info = cat.lookup(&model);
+                    need.heard.push(pd.block);
                     publish(app, shared, |st| {
                         if let Some(slot) = st.slots.iter_mut().find(|s| s.block == pd.block) {
                             slot.index = index;
@@ -648,6 +955,14 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                     let dyna = fx::PARAM_CAB_DYNA
                         .contains(&pd.param)
                         .then(|| resolve_list(shared, &device, "cab", &pd, &db.cabs.types));
+                    if pd.param == fx::PARAM_CAB_MODE {
+                        need.heard.push(pd.block);
+                        if resolve(&pd, &modes).1 == "DYNA-CAB" {
+                            need.cab_detail.push(pd.block);
+                        }
+                    } else if pd.param == fx::PARAM_CAB_DYNA[0] {
+                        need.heard.push(CAB_DETAIL + pd.block);
+                    }
                     publish(app, shared, |st| {
                         let Some(slot) = st.slots.iter_mut().find(|s| s.block == pd.block) else { return };
                         if slot.parts.len() < 2 {
@@ -703,12 +1018,7 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                     let cached = cache_key(&preset, slot.block, channel)
                         .and_then(|k| shared.cache.lock().unwrap().get(&k).cloned());
                     if let Some(c) = cached {
-                        slot.model = c.model;
-                        slot.index = c.index;
-                        slot.info = c.info;
-                        slot.mode = c.mode;
-                        slot.parts = c.parts;
-                        slot.stale = false;
+                        fill_from_cache(shared, slot, &c);
                     } else if read_on_channel {
                         need.blocks.push(slot.block);
                     } else {
@@ -779,6 +1089,7 @@ mod tests {
             state: Mutex::new(st),
             db: Catalogs::load(None),
             cache: Mutex::new(HashMap::new()),
+            cache_dirty: AtomicBool::new(false),
             nam: Mutex::new(Default::default()),
             learned: Mutex::new(HashMap::new()),
             config: None,
@@ -813,11 +1124,81 @@ mod tests {
     }
 
     #[test]
+    fn waits_for_the_editor_before_asking() {
+        let t0 = Instant::now();
+        let ms = Duration::from_millis;
+        let lookback = ms(1700);
+        let mut deferred: HashMap<u16, (Instant, Duration)> =
+            [(58, (t0, LISTEN_WAIT)), (118, (t0, LISTEN_WAIT)), (62, (t0, LISTEN_WAIT))].into_iter().collect();
+        let mut heard = HashMap::new();
+        // Too early: nothing is due yet.
+        assert!(due_reads(&mut deferred, &heard, t0 + ms(300), lookback).is_empty());
+        // The editor read the amp just before AmpLens noticed the preset change,
+        // and the cab right after.
+        heard.insert(58, t0.checked_sub(ms(800)).unwrap_or(t0));
+        heard.insert(62, t0 + ms(400));
+        assert_eq!(due_reads(&mut deferred, &heard, t0 + ms(800), lookback), vec![118]);
+        assert!(deferred.is_empty());
+        // An old answer (before the lookback) doesn't count.
+        let later = t0 + ms(5000);
+        deferred.insert(58, (later, LISTEN_WAIT));
+        assert_eq!(due_reads(&mut deferred, &heard, later + ms(800), lookback), vec![58]);
+    }
+
+    #[test]
+    fn spots_values_that_are_not_models() {
+        for v in ["1000.0 pF", "-3.5 dB", "50 %", "0.010", "48000 Hz", "2.2 k"] {
+            assert!(looks_like_value(v), "{v}");
+        }
+        for m in ["331", "59 Bassguy", "1959SLP Normal", "5F1 Tweed", "Plexi 50W 6CA7", "6G4 Super", ""] {
+            assert!(!looks_like_value(m), "{m}");
+        }
+    }
+
+    #[test]
+    fn learns_the_type_parameter_when_it_differs() {
+        let sh = test_shared("Axe-Fx III");
+        let types = sh.db.amps.types.clone();
+        // Defaults: parameter 10 on the FM9, 0 on the Axe-Fx III and FM3.
+        assert_eq!(type_param(&sh, "FM9", "amp"), fx::PARAM_AMP_TYPE);
+        assert_eq!(type_param(&sh, "Axe-Fx III", "amp"), 0);
+        assert_eq!(type_param(&sh, "FM3", "amp"), 0);
+        assert_eq!(type_param(&sh, "Axe-Fx III", "drive"), fx::PARAM_DRIVE_TYPE);
+
+        // Before any bad reply, other parameters are ignored, even with a model-like text.
+        let mut p = pd(&types[5], 5, types.len());
+        p.param = 7;
+        assert!(!learn_type_param(&sh, "Axe-Fx III", "amp", &p, &types));
+
+        // A value instead of a model: try the next candidate, and take its answer
+        // even for a model we don't know.
+        assert_eq!(mark_type_param_bad(&sh, "FM9", "amp", 10), Some(0));
+        let mut new_amp = pd("Brand New Amp", 0, 2);
+        new_amp.param = 0;
+        assert!(learn_type_param(&sh, "FM9", "amp", &new_amp, &types));
+        assert_eq!(type_param(&sh, "FM9", "amp"), 0);
+
+        // Both candidates bad: wait for the editor to read the block.
+        assert_eq!(mark_type_param_bad(&sh, "Axe-Fx III", "amp", 0), Some(10));
+        assert_eq!(mark_type_param_bad(&sh, "Axe-Fx III", "amp", 10), None);
+        let mut cap = pd("1000.0 pF", 0, 2);
+        cap.param = 12;
+        assert!(!learn_type_param(&sh, "Axe-Fx III", "amp", &cap, &types));
+        assert!(learn_type_param(&sh, "Axe-Fx III", "amp", &p, &types));
+        assert_eq!(type_param(&sh, "Axe-Fx III", "amp"), 7);
+        // Block definition strings now follow the learned parameter.
+        learn_block_string(&sh, 58, 7, "Some New Amp");
+        assert_eq!(sh.learned.lock().unwrap()["Axe-Fx III|amp"].names.get(&0).map(String::as_str), Some("Some New Amp"));
+    }
+
+    #[test]
     fn learns_lists_from_block_definitions() {
         let sh = test_shared("Axe-Fx III");
         for name in ["1959SLP Normal", "1959SLP Treble", "Revv Gen Purple 1"] {
-            learn_block_string(&sh, 58, fx::PARAM_AMP_TYPE, name);
-            learn_block_string(&sh, 59, fx::PARAM_AMP_TYPE, name); // other amp blocks repeat the list
+            // The Axe-Fx III keeps the amp type in parameter 0.
+            learn_block_string(&sh, 58, 0, name);
+            learn_block_string(&sh, 58, fx::PARAM_AMP_TYPE, "Not The Type"); // another list param: ignored
+            learn_block_string(&sh, 59, 0, name); // other amp blocks repeat the list
         }
         let types = sh.db.amps.types.clone();
         assert_eq!(resolve_list(&sh, "Axe-Fx III", "amp", &pd("2", 2, 3), &types).1, "Revv Gen Purple 1");
