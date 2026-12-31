@@ -161,7 +161,7 @@ main { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: 
 
 /* facts */
 .facts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
-.fact { font-size: 11.5px; color: var(--text); background: var(--panel-2); border-radius: 7px; padding: 3px 7px; max-width: 100%; }
+.fact { font-size: 11.5px; color: var(--text); background: var(--panel-2); border: 1px solid transparent; border-radius: 7px; padding: 3px 7px; max-width: 100%; }
 .fact span { color: var(--faint); margin-right: 5px; font-size: 10.5px; }
 
 /* more */
@@ -290,3 +290,15 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; f
 .title a, .cab-text a, .card .waiting a { cursor: pointer; }
 .toast-action { margin-left: 10px; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
 .toast-action:hover { border-color: var(--muted); }
+/* A suggestion, not something in the preset: outlined instead of filled. */
+.fact.hint { background: transparent; border: 1px dashed var(--line); }
+/* Drives to try */
+.pairs { margin-top: 10px; }
+.pairs-head { font-size: 10.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
+.pairs-src { text-transform: none; letter-spacing: 0; margin-left: 6px; color: var(--faint); opacity: .8; }
+.pairs-src::before { content: "· "; }
+.pairs-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.pair { font-size: 11.5px; color: var(--text); background: var(--panel-2); border: 1px solid transparent; border-radius: 7px; padding: 3px 7px; }
+.pair.main { border-color: var(--amp, #e8a33a); }
+.pairs.hint .pair { background: transparent; border-style: dashed; border-color: var(--line); }
+.pairs.hint .pair.main { border-color: var(--amp, #e8a33a); }

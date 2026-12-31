@@ -34,11 +34,12 @@ let selectedKey = null;
 
 // Shown on the card as small facts; the rest goes into More.
 const FACTS = {
-  amp: [["original_cab", "Cab"], ["power_tubes", "Power"], ["preamp_tubes", "Preamp"]],
+  // These describe the real amp. The DynaCab is a suggestion, not the cab in the preset.
+  amp: [["original_cab", "Original cab"], ["dynacab", "Try DynaCab", "hint"], ["power_tubes", "Power"], ["preamp_tubes", "Preamp"]],
   drive: [],
 };
 const DETAILS = {
-  amp: [["dynacab", "DynaCab"], ["controls", "Controls"], ["tonestack", "Tonestack"]],
+  amp: [["controls", "Controls"], ["tonestack", "Tonestack"]],
   drive: [["controls", "Controls"]],
 };
 
@@ -265,6 +266,31 @@ function realName(info, model) {
   return ((info && info.based_on) || model || "").split(",")[0].replace(/[‘’'"]/g, "").trim();
 }
 
+// Drives that pair well with an amp, from a community sheet built on Yek's guides.
+// "suggested" pairings were inferred rather than taken from the guide.
+const PAIRS_SHOWN = 5;
+function drivePairs(pairs) {
+  const guide = pairs.basis === "guide";
+  const box = el("div", "pairs" + (guide ? "" : " hint"));
+  const head = el("div", "pairs-head", "Drives to try");
+  const src = el("span", "pairs-src", guide ? "from Yek's guide" : "suggestion");
+  src.title = guide
+    ? "Pairing from Yek's drive guide, collected in a community sheet"
+    : "Suggested pairing, not stated in Yek's guide";
+  head.append(src);
+  box.append(head);
+  const list = el("div", "pairs-list");
+  const all = [...(pairs.main || []).map((d) => [d, true]), ...(pairs.also || []).map((d) => [d, false])];
+  for (const [d, main] of all.slice(0, PAIRS_SHOWN)) {
+    const pill = el("span", "pair" + (main ? " main" : ""), d.type);
+    if (d.pedal && d.pedal !== "custom") pill.title = "Based on " + d.pedal;
+    else if (d.pedal === "custom") pill.title = "A Fractal original";
+    list.append(pill);
+  }
+  box.append(list);
+  return box;
+}
+
 function morePanel(kind, model, info, mic) {
   const box = el("div", "more");
   if (info) {
@@ -296,6 +322,12 @@ function morePanel(kind, model, info, mic) {
     box.append(ul);
   };
   if (kind === "cab" && info && info.used_with) section("Paired in the guide with", [info.used_with]);
+  if (kind === "amp" && info && info.drive_pairs) {
+    const p = info.drive_pairs;
+    const rest = [...(p.main || []), ...(p.also || [])].slice(PAIRS_SHOWN).map((d) => d.type);
+    const tip = (p.tip || "").replace(/^Guide:\s*/i, "");
+    section("Drive tip", [tip, rest.length ? "Also: " + rest.join(", ") : ""].filter(Boolean));
+  }
   const micInfo = kind === "cab" && mic && packs.cab.mics[mic];
   if (micInfo) {
     section(`Mic: ${micInfo.name} (${mic})`, micInfo.notes);
@@ -411,13 +443,15 @@ function renderModelCard(slot) {
   card.append(titleBlock(kind, slot.model, info));
   if (info) {
     const facts = el("div", "facts");
-    for (const [k, label] of FACTS[kind] || []) {
+    for (const [k, label, style] of FACTS[kind] || []) {
       if (!info[k]) continue;
-      const f = el("div", "fact");
+      const f = el("div", style ? `fact ${style}` : "fact");
+      if (style === "hint") f.title = "The DynaCab that best matches this amp's original cab. Your preset may use a different cab.";
       f.append(el("span", null, label), document.createTextNode(info[k]));
       facts.append(f);
     }
     if (facts.children.length) card.append(facts);
+    if (kind === "amp" && info.drive_pairs) card.append(drivePairs(info.drive_pairs));
   }
   moreToggle(card, kind, slot.model, info);
   makeDropTarget(card, slot.model);

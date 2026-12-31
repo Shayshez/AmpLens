@@ -1,6 +1,6 @@
 [package]
 name = "amplens"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 license = "MIT"
 description = "Floating window that shows the real amp behind the Fractal amp model in use"

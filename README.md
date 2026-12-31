@@ -14,7 +14,7 @@ Fractal gives its models made-up names, like *Angle Severe* or *Klone Chiron*. A
 - Covers all 336 amp models, 87 drive models and 66 DynaCabs in the current FM9 firmware.
 - One click to the model's section on the Fractal Wiki, plus forum, video and photo search.
 
-> **Status: experimental.** Tested on an FM9 with a Mac. The Axe-Fx III and Windows should work but haven't been tested yet: reports are welcome. Fractal doesn't document how to read model names, so AmpLens uses messages the community worked out (see [How it works](#how-it-works)), and a firmware update could break it. AmpLens only *reads* from your unit: it never changes presets or settings. One catch: see [Scene Revert](#scene-revert) below.
+> **Status: experimental.** Tested on an FM9 with a Mac and with Windows 11, alongside FM9-Edit on both. Axe-Fx III users have reported in too: reports are welcome. Fractal doesn't document how to read model names, so AmpLens uses messages the community worked out (see [How it works](#how-it-works)), and a firmware update could break it. AmpLens only *reads* from your unit: it never changes presets or settings. One catch: see [Scene Revert](#scene-revert) below.
 >
 > **FM3: experimental.** The FM3 doesn't show up as a USB MIDI device: it connects as a USB serial port (through Fractal's FM3 driver, which comes with FM3-Edit). AmpLens talks to it that way, but the FM3 can't talk to AmpLens and FM3-Edit at the same time. So AmpLens uses the FM3 only while FM3-Edit is closed, and lets go of it on its own as soon as FM3-Edit opens. The FM3 doesn't announce changes made on the unit, so a model you change with the FM3's knobs shows up at the next preset or channel change, or when you press Refresh (Cmd+R). Thanks to the testers on the Fractal forum whose recordings made this possible.
 
@@ -143,6 +143,7 @@ Names are matched loosely (case and punctuation don't matter). **Fix or add entr
 
 - Amp data, notes and tips from the *Essential Amplifier Library Guide v1* by Clayton Welch (Audio Freqs), which itself draws on Yek's guides, the Fractal Audio Wiki and the Fractal forum.
 - Drive data, descriptions and tips from *Yek's Guide to the Fractal Audio Drive Models* by Alexander van Engelen (Yek). Drives added after the guide are from Fractal's firmware release notes and the Fractal forum.
+- "Drives to try" on the amp cards: from a sheet Priyan Perera compiled with Claude from Yek's guides. Pairings taken from the drive guide are marked as such; the rest are suggestions.
 - DynaCab, speaker and mic information from the *FAS Cab Guide V1* (Audio Freqs).
 - Wiki links point to the community-maintained [Fractal Audio Wiki](https://wiki.fractalaudio.com).
 - The `0x01 0x10` message format was worked out by the Fractal community, as used in [AxeRecall](https://github.com/kashbi/AxeRecall) and AxeControl. AmpLens is an independent implementation and contains none of their code.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 (31 December 2026)
+
+### New
+- **Drives to try.** Each amp card now suggests drives that pair well with it: the main one highlighted, a few alternatives, and a usage tip under More. Hover a drive to see the pedal it's based on. Pairings from Yek's drive guide say so; the rest are marked as suggestions. From a sheet Priyan Perera built on Yek's guides.
+
+### Changed
+- **DynaCab on the amp card.** The DynaCab that matches the real amp's cab now shows next to it as “Try DynaCab”, without opening More. It's outlined to show it's a suggestion, not the cab in your preset.
+
 ## 0.3.0-beta.1 (31 December 2026)
 
 ### New
