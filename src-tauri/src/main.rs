@@ -3,6 +3,7 @@
 
 mod db;
 mod engine;
+mod link;
 mod nam;
 mod photos;
 

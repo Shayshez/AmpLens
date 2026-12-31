@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### New
+- **FM3 support (experimental).** The FM3 connects as a USB serial port rather than a MIDI device, and AmpLens now talks to it that way, on Mac and Windows. It can't share the FM3 with FM3-Edit, so it uses the FM3 only while FM3-Edit is closed and steps aside as soon as FM3-Edit opens. The FM3 keeps the amp type in parameter 6. Thanks to DropD_SG, Flopro and the other FM3 owners who sent recordings.
+
+### Fixed
+- **NAM captures dropped into the TEMP slot now show up right away.** The unit doesn't announce a capture that FM9-Edit uploads, so the card kept showing the previous one until the block was turned off and on. AmpLens now notices the upload and asks the NAM blocks once it's done.
+
 ## 0.2.1 (30 December 2026)
 
 ### New

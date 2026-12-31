@@ -3,7 +3,8 @@
 
 use crate::db::{Catalogs, Kind};
 use fractal_sysex as fx;
-use midir::{Ignore, MidiInput, MidiOutput};
+use crate::link::{self, SerialLink};
+use midir::{Ignore, MidiInput, MidiOutput, MidiOutputConnection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -235,12 +236,14 @@ fn resolve_list(shared: &Shared, device: &str, kind: &str, pd: &fx::ParamDisplay
     result
 }
 
-/// Where the type usually is. The FM9 keeps the amp type in parameter 10; the Axe-Fx III
-/// (firmware 32 and later, as AxeRecall found) and the FM3 keep it in parameter 0.
+/// Where the type usually is. The FM9 keeps the amp type in parameter 10, the Axe-Fx III
+/// (firmware 32 and later, as AxeRecall found) in parameter 0, and the FM3 in parameter 6
+/// (found by scanning two testers' FM3s).
 fn default_type_param(device: &str, kind: &str) -> u16 {
     match (kind, device) {
         ("drive", _) => fx::PARAM_DRIVE_TYPE,
-        (_, "Axe-Fx III" | "FM3") => 0,
+        (_, "Axe-Fx III") => 0,
+        (_, "FM3") => 6,
         _ => fx::PARAM_AMP_TYPE,
     }
 }
@@ -248,7 +251,7 @@ fn default_type_param(device: &str, kind: &str) -> u16 {
 /// Parameters worth trying for the type, in order.
 fn type_param_candidates(device: &str, kind: &str) -> Vec<u16> {
     let mut c = vec![default_type_param(device, kind)];
-    for p in [fx::PARAM_AMP_TYPE, 0] {
+    for p in [fx::PARAM_AMP_TYPE, 0, 6] {
         if kind == "amp" && !c.contains(&p) {
             c.push(p);
         }
@@ -463,7 +466,15 @@ struct Need {
     cab_detail: Vec<u16>,
     /// (block, parameter) to ask next while looking for where this unit keeps the type.
     probe: Vec<(u16, u16)>,
+    /// The editor is sending a file to the unit (a NAM capture dropped into the TEMP slot).
+    upload: bool,
 }
+
+/// SysEx function the unit acknowledges file chunks with while the editor uploads a file.
+/// The unit doesn't announce the new capture afterwards, so AmpLens asks once the upload ends.
+const FUNC_FILE_ACK: u8 = 0x64;
+/// Quiet time after the last chunk before asking the NAM blocks for their capture.
+const UPLOAD_SETTLE: Duration = Duration::from_millis(800);
 
 /// Key offset for "this cab's DynaCab cabs and mics" in the deferred and heard maps.
 const CAB_DETAIL: u16 = 10_000;
@@ -641,6 +652,24 @@ fn demo_fill(st: &mut AppState, db: &Catalogs, i: usize) {
     st.slots = slots;
 }
 
+/// Where queries go: a MIDI output, or the FM3's serial port (which also does the reading).
+enum Conn {
+    Midi(MidiOutputConnection),
+    Serial(SerialLink),
+}
+
+impl Conn {
+    fn send(&mut self, bytes: &[u8]) -> Result<(), String> {
+        match self {
+            Conn::Midi(c) => c.send(bytes).map_err(|e| e.to_string()),
+            Conn::Serial(l) => l.send(bytes),
+        }
+    }
+}
+
+const FM3_EDIT_OPEN: &str =
+    "FM3 found, but FM3-Edit is open. The FM3 can talk to only one of them at a time: close FM3-Edit to use AmpLens.";
+
 /// Runs while the unit is connected. Returns Err(reason) when it isn't (or goes away),
 /// and Ok(()) when settings changed and we should reconnect.
 fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings) -> Result<(), String> {
@@ -651,26 +680,47 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
     let in_port = input
         .ports()
         .into_iter()
-        .find(|p| input.port_name(p).map(|n| port_matches(&n, &settings.port_filter)).unwrap_or(false))
-        .ok_or_else(|| "Looking for a Fractal unit over USB...".to_string())?;
-    let in_name = input.port_name(&in_port).unwrap_or_default();
-    let out_port = output
-        .ports()
-        .into_iter()
-        .find(|p| output.port_name(p).map(|n| port_matches(&n, &settings.port_filter)).unwrap_or(false));
-
-    let mut device = fx::Device::from_port_name(&in_name).unwrap_or(fx::Device::FM9);
+        .find(|p| input.port_name(p).map(|n| port_matches(&n, &settings.port_filter)).unwrap_or(false));
 
     let (tx, rx) = mpsc::channel::<Vec<u8>>();
-    let _in_conn = input
-        .connect(&in_port, "AmpLens in", move |_, msg, _| {
-            let _ = tx.send(msg.to_vec());
-        }, ())
-        .map_err(|e| format!("Could not open \"{in_name}\": {e}"))?;
-    let mut out_conn = match out_port {
-        Some(p) => output.connect(&p, "AmpLens out").ok(),
-        None => None,
-    };
+    let mut _in_conn = None;
+    let mut out_conn: Option<Conn>;
+    // Set when connected to an FM3 over its serial port.
+    let mut serial_port: Option<String> = None;
+    let in_name: String;
+    let mut device: fx::Device;
+
+    if let Some(in_port) = in_port {
+        in_name = input.port_name(&in_port).unwrap_or_default();
+        device = fx::Device::from_port_name(&in_name).unwrap_or(fx::Device::FM9);
+        let out_port = output
+            .ports()
+            .into_iter()
+            .find(|p| output.port_name(p).map(|n| port_matches(&n, &settings.port_filter)).unwrap_or(false));
+        let tx = tx.clone();
+        _in_conn = Some(
+            input
+                .connect(&in_port, "AmpLens in", move |_, msg, _| {
+                    let _ = tx.send(msg.to_vec());
+                }, ())
+                .map_err(|e| format!("Could not open \"{in_name}\": {e}"))?,
+        );
+        out_conn = out_port.and_then(|p| output.connect(&p, "AmpLens out").ok()).map(Conn::Midi);
+    } else {
+        // No Fractal MIDI port: maybe an FM3, which connects as a USB serial port.
+        let filter = settings.port_filter.trim().to_lowercase();
+        let Some(port) = link::find_fm3_port().filter(|_| filter.is_empty() || filter.contains("fm3")) else {
+            return Err("Looking for a Fractal unit over USB...".into());
+        };
+        if link::fm3_edit_running() {
+            return Err(FM3_EDIT_OPEN.into());
+        }
+        out_conn = Some(Conn::Serial(SerialLink::open(&port, tx.clone())?));
+        in_name = "FM3 (USB)".into();
+        device = fx::Device::FM3;
+        serial_port = Some(port);
+    }
+    drop(tx);
 
     let can_send = out_conn.is_some();
     publish(app, shared, |st| {
@@ -703,6 +753,7 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
     let mut pending_all: Option<Instant> = None;
     let mut pending_blocks: Vec<u16> = Vec::new();
     let mut pending_probes: Vec<(u16, u16)> = Vec::new();
+    let mut last_upload: Option<Instant> = None;
     let mut shown: Vec<String> = settings.show.clone();
 
     loop {
@@ -733,6 +784,9 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                     pending_all.get_or_insert(now);
                 }
                 pending_blocks.extend(need.blocks);
+                if need.upload {
+                    last_upload = Some(now);
+                }
                 pending_probes.extend(need.probe);
                 for b in need.cab_detail {
                     deferred.entry(CAB_DETAIL + b).or_insert((now, CAB_DETAIL_WAIT));
@@ -777,7 +831,8 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                 }
                 changed.extend(pending_blocks.drain(..).map(|b| (b, Instant::now())));
                 for (b, t) in changed {
-                    if slots.iter().any(|s| s.block == b && s.kind == "amp") {
+                    // Over the FM3's serial port FM3-Edit can't be open, so there's nothing to wait for.
+                    if serial_port.is_none() && slots.iter().any(|s| s.block == b && s.kind == "amp") {
                         deferred.entry(b).or_insert((t, LISTEN_WAIT));
                     } else if !immediate.contains(&b) {
                         immediate.push(b);
@@ -802,6 +857,12 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                             }
                         });
                     }
+                }
+                // A capture upload just ended: ask the NAM blocks directly (not from the cache,
+                // which still holds the previous capture).
+                if last_upload.is_some_and(|t| t.elapsed() >= UPLOAD_SETTLE) {
+                    last_upload = None;
+                    to_read.extend(slots.iter().filter(|s| s.kind == "nam").map(|s| s.block));
                 }
                 for (block, param) in pending_probes.drain(..) {
                     queries.push(fx::query_param_display(device, block, param));
@@ -850,8 +911,18 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
             save_cache(shared);
         }
 
-        // 5. Is the port still there?
-        if last_port_check.elapsed() > Duration::from_secs(2) {
+        // 5. Is the port still there? For the FM3, also make way for FM3-Edit as soon as it opens.
+        if let Some(port) = &serial_port {
+            if last_port_check.elapsed() > Duration::from_secs(1) {
+                last_port_check = Instant::now();
+                if !link::serial_port_present(port) {
+                    return Err("Unit disconnected".into());
+                }
+                if link::fm3_edit_running() {
+                    return Err(FM3_EDIT_OPEN.into());
+                }
+            }
+        } else if last_port_check.elapsed() > Duration::from_secs(2) {
             last_port_check = Instant::now();
             if !list_input_ports().iter().any(|n| n == &in_name) {
                 return Err("Unit disconnected".into());
@@ -1044,6 +1115,7 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                 });
             }
         }
+        fx::Message::Other { func: FUNC_FILE_ACK } => need.upload = true,
         _ => {}
     }
     need
@@ -1162,7 +1234,7 @@ mod tests {
         // Defaults: parameter 10 on the FM9, 0 on the Axe-Fx III and FM3.
         assert_eq!(type_param(&sh, "FM9", "amp"), fx::PARAM_AMP_TYPE);
         assert_eq!(type_param(&sh, "Axe-Fx III", "amp"), 0);
-        assert_eq!(type_param(&sh, "FM3", "amp"), 0);
+        assert_eq!(type_param(&sh, "FM3", "amp"), 6);
         assert_eq!(type_param(&sh, "Axe-Fx III", "drive"), fx::PARAM_DRIVE_TYPE);
 
         // Before any bad reply, other parameters are ignored, even with a model-like text.
@@ -1180,7 +1252,8 @@ mod tests {
 
         // Both candidates bad: wait for the editor to read the block.
         assert_eq!(mark_type_param_bad(&sh, "Axe-Fx III", "amp", 0), Some(10));
-        assert_eq!(mark_type_param_bad(&sh, "Axe-Fx III", "amp", 10), None);
+        assert_eq!(mark_type_param_bad(&sh, "Axe-Fx III", "amp", 10), Some(6));
+        assert_eq!(mark_type_param_bad(&sh, "Axe-Fx III", "amp", 6), None);
         let mut cap = pd("1000.0 pF", 0, 2);
         cap.param = 12;
         assert!(!learn_type_param(&sh, "Axe-Fx III", "amp", &cap, &types));

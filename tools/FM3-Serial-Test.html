@@ -54,6 +54,13 @@
   </div>
 
   <div class="card">
+    <h2>2b. Find where the FM3 keeps the amp model</h2>
+    <p class="note">This asks the Amp block about each of its settings, one at a time, to find the one that holds the amp model. It takes about 10 seconds and you'll hear the amp stutter while it runs, so stop playing first. Nothing on the FM3 changes.</p>
+    <div class="row"><button id="scan" disabled>Find the amp model</button></div>
+    <div id="scan-status" class="status"></div>
+  </div>
+
+  <div class="card">
     <h2>3. Change things on the FM3 itself</h2>
     <p class="note">Click the button, then for about 20 seconds use the FM3's own knobs and footswitches: change the amp type twice, switch a scene, and load another preset. This shows whether the FM3 announces changes on its own.</p>
     <div class="row"><button id="listen" disabled>Starting this step</button></div>
@@ -259,6 +266,7 @@ function setConnected(on) {
   $("disconnect").disabled = !on;
   $("run").disabled = !on;
   $("listen").disabled = !on;
+  $("scan").disabled = !on;
   $("shared").disabled = on;
 }
 
@@ -323,6 +331,25 @@ async function runTests() {
   $("run").disabled = false;
 }
 
+const looksLikeValue = (t) => /^[-+]?\d+(\.\d+)?\s*(pF|nF|uF|µF|dB|Hz|kHz|ms|s|%|k|K|M|V)?$/.test(t) && !/^\d+$/.test(t);
+
+async function scanAmp() {
+  const st = $("scan-status");
+  $("scan").disabled = true;
+  log(`${now()}  ###  STEP 2b: scan amp parameters`);
+  const found = [];
+  for (let p = 0; p <= 120; p++) {
+    st.textContent = `Checking setting ${p} of 120...`;
+    const f = await ask(paramQuery(58, p), 0x01, (r) => r[6] === 0x10 && join14(r[8], r[9]) === 58 && join14(r[10], r[11]) === p, 400);
+    const text = f ? paramText(f) : "";
+    log(`${now()}  ###  SCAN amp p${p}: ${f ? JSON.stringify(text) : "no answer"}`);
+    if (text && !looksLikeValue(text) && /[A-Za-z]/.test(text)) found.push(`${p}: ${text}`);
+  }
+  log(`${now()}  ###  RESULT amp scan: ${found.join(" | ") || "nothing name-like"}`);
+  setStatus(st, found.length ? "Done. Settings with names: " + found.slice(0, 10).join(", ") : "Done. No setting answered with a name.", found.length ? "ok" : "bad");
+  $("scan").disabled = false;
+}
+
 async function connectShared() {
   log(`${now()}  ###  STEP 4: connect while FM3-Edit is open`);
   const st = $("shared-status");
@@ -364,6 +391,7 @@ $("disconnect").onclick = async () => { await close(); setConnected(false); setS
 $("run").onclick = runTests;
 $("listen").onclick = () => { log(`${now()}  ###  STEP 3: changing things on the FM3 itself`); $("listen").textContent = "Recording, go ahead"; };
 $("shared").onclick = connectShared;
+$("scan").onclick = scanAmp;
 document.querySelectorAll("[data-answer]").forEach((b) => (b.onclick = () => {
   log(`${now()}  ###  USER: ${b.dataset.answer}`);
   setStatus($("shared-status"), "Thanks. Now save and send the recording (step 5).", "ok");

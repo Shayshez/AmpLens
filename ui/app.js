@@ -723,7 +723,9 @@ function render(state) {
   dot.className = "dot" + (state.connected ? " on" : state.demo ? " demo" : "");
   $("device").textContent = state.connected ? state.device || "Connected" : state.demo ? "Demo" : "No unit connected";
   $("preset").textContent = state.preset || (state.connected ? state.port || "" : "");
-  $("message").textContent = state.message || "";
+  // While no unit is connected, a reason other than "looking" goes in the main area instead.
+  const idleReason = !state.connected && state.message && !/^Looking/.test(state.message) ? state.message : "";
+  $("message").textContent = idleReason ? "" : state.message || "";
   renderChips(state);
 
   const main = $("amps");
@@ -731,7 +733,7 @@ function render(state) {
   main.replaceChildren();
   const shown = (state.slots || []).filter((s) => settings && settings.show.includes(s.id));
   if (!state.slots || state.slots.length === 0) {
-    main.append(el("div", "empty", state.connected ? "Waiting for the unit..." : "Connect your FM9 or Axe-Fx III over USB."));
+    main.append(el("div", "empty", state.connected ? "Waiting for the unit..." : idleReason || "Connect your FM9, FM3 or Axe-Fx III over USB."));
     return;
   }
   if (!shown.length) {
