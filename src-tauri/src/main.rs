@@ -47,11 +47,51 @@ fn get_settings(shared: State<Arc<Shared>>) -> Settings {
 
 #[tauri::command]
 fn set_settings(app: AppHandle, shared: State<Arc<Shared>>, settings: Settings) {
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.set_always_on_top(settings.always_on_top);
+    // With "Come up with the editor", the follow thread decides when AmpLens is on top.
+    if settings.always_on_top || !settings.with_editor {
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.set_always_on_top(settings.always_on_top);
+        }
     }
     save_settings(&app, &settings);
     *shared.settings.lock().unwrap() = settings;
+}
+
+// ---------- following the editor's window ----------
+
+/// The editor's window size now (points on macOS, pixels on Windows), if it's open.
+#[tauri::command]
+fn editor_size() -> Option<follow::Frame> {
+    follow::editor_frame()
+}
+
+/// Take the editor's current height as its 1:1 size, and AmpLens's current width as its
+/// width at 100%. Returns the updated settings.
+#[tauri::command]
+fn calibrate_editor(app: AppHandle, shared: State<Arc<Shared>>) -> Result<Settings, String> {
+    let frame = follow::editor_frame().ok_or("Open FM9-Edit (or FM3-Edit, Axe-Edit III) first.")?;
+    let width = app
+        .get_webview_window("main")
+        .and_then(|w| Some(w.inner_size().ok()?.width as f64 / w.scale_factor().ok()?))
+        .unwrap_or(0.0);
+    let mut s = shared.settings.lock().unwrap().clone();
+    s.editor_ref_height = frame.h;
+    s.base_width = (width / follow::current_zoom()).round();
+    save_settings(&app, &s);
+    *shared.settings.lock().unwrap() = s.clone();
+    Ok(s)
+}
+
+/// Collapse AmpLens to a thin strip, or open it again.
+#[tauri::command]
+fn set_collapsed(app: AppHandle, shared: State<Arc<Shared>>, collapsed: bool) {
+    let (height, dock) = {
+        let s = shared.settings.lock().unwrap();
+        (s.match_editor_height, s.dock_to_editor)
+    };
+    if let Some(w) = app.get_webview_window("main") {
+        follow::set_collapsed(&w, collapsed, height, dock);
+    }
 }
 
 // ---------- NAM library ----------
@@ -288,8 +328,19 @@ fn main() {
             get_state, get_settings, set_settings, list_ports, open_data_folder, open_link,
             get_user_photo, save_photo_data, save_photo_url, paste_photo, remove_user_photo, restore_user_photo,
             set_no_photo, list_user_photos, get_models, refresh_models, copy_text,
-            get_nam_status, add_nam_folder, remove_nam_folder, rescan_nam, get_nam_image
+            get_nam_status, add_nam_folder, remove_nam_folder, rescan_nam, get_nam_image,
+            editor_size, calibrate_editor, set_collapsed
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running AmpLens");
+        .build(tauri::generate_context!())
+        .expect("error while running AmpLens")
+        .run(|_app, _event| {
+            // Clicking AmpLens in the Dock brings back a window that was minimized with the editor.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                if let Some(w) = _app.get_webview_window("main") {
+                    let _ = w.unminimize();
+                    let _ = w.set_focus();
+                }
+            }
+        });
 }

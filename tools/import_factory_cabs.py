@@ -151,8 +151,11 @@ def score(amp, c, cands):
             break
     desc_words = words(c["desc"])
     real_words = words(amp.get("based_on") or "")
-    if any(b in desc_words for b in BRANDS if b in real_words or b in words(cab_text)):
-        s += 2
+    # The cab's own brand counts most; the amp's brand (or the amp it's based on) less.
+    if any(b in desc_words for b in BRANDS if b in words(cab_text)):
+        s += 3
+    elif any(b in desc_words for b in BRANDS if b in real_words):
+        s += 1
     model_words = {w for w in real_words if len(w) >= 4 and w not in BRANDS and w not in STOP and not w.isdigit()}
     if model_words & desc_words:
         s += 3

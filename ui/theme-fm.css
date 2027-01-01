@@ -24,8 +24,20 @@
   --raise: linear-gradient(#3a3a3a, #2c2c2c);
 }
 
-/* header: the editor's black top bar, preset name in yellow in a black field */
-header { background: linear-gradient(#383838, #303030); border-top: 1px solid #000; padding: 8px 8px 7px 12px; }
+/* top bar: black like the editor's menu bar, with the app's name and buttons */
+/* measured from FM9-Edit at 1:1: a 29 px title bar, then a 33 px black bar with a light line under it */
+body.mac .titlebar { background: linear-gradient(#434442 0, #3a3a3a 1px, #2b2b2b 100%); border-bottom: 1px solid #000; }
+.topbar { background: #000; height: 33px; box-sizing: border-box; padding: 0 6px 0 12px; border-bottom: 1px solid #5b5b5b; }
+.brand-name { color: #9a9a9a; }
+.brand-name b { color: #e8e8e8; }
+.topbar .icon-btn { color: #bdbdbd; }
+.topbar .icon-btn:hover { background: #1e1e1e; color: #fff; }
+
+/* header and block toggles: one grey panel with rounded top corners, like the editor's */
+header {
+  background: linear-gradient(#3c3c3c, #333333); padding: 14px 10px 7px 12px;
+  margin: 0 4px; border-radius: 10px 10px 0 0; border: 1px solid #1a1a1a; border-top: 0; border-bottom: 0;
+}
 .device { color: var(--muted); letter-spacing: .14em; }
 .preset {
   color: var(--accent); font-size: 15px; font-weight: 600;
@@ -38,15 +50,19 @@ header { background: linear-gradient(#383838, #303030); border-top: 1px solid #0
 
 /* block toggles: drawn like the blocks in FM9-Edit's grid (colour, light frame, white icon);
    the shown instance is lit like the selected scene: yellow on black */
-.chips { background: linear-gradient(#303030, #2a2a2a); border-bottom: 1px solid #000; padding: 2px 8px 8px; gap: 6px; }
+.chips {
+  background: linear-gradient(#333333, #2b2b2b); padding: 5px 10px 16px 12px; gap: 6px;
+  margin: 0 4px; border: 1px solid #1a1a1a; border-top: 0; border-radius: 0 0 10px 10px;
+}
+body { background: #2a2a2a; }
 .tgroup {
   border-radius: 4px; border: 2px solid #c4c4c4; padding: 2px 3px 2px 4px; gap: 3px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, .6);
 }
-.tgroup.kind-amp { background: radial-gradient(ellipse 85% 95% at 50% 100%, #5c4a0b 0%, #3a3210 48%, #171717 100%); }
-.tgroup.kind-drive { background: linear-gradient(#80301a, #4e1a0c); }
-.tgroup.kind-cab { background: radial-gradient(ellipse at 50% 35%, #3b4547 0%, #262d2f 60%, #1b2021 100%); }
-.tgroup.kind-nam { background: linear-gradient(100deg, #574224 0%, #4a4f33 45%, #3f4a55 100%); }
+.tgroup.kind-amp, .stile.kind-amp { background: radial-gradient(ellipse 85% 95% at 50% 100%, #5c4a0b 0%, #3a3210 48%, #171717 100%); }
+.tgroup.kind-drive, .stile.kind-drive { background: linear-gradient(#80301a, #4e1a0c); }
+.tgroup.kind-cab, .stile.kind-cab { background: radial-gradient(ellipse at 50% 35%, #3b4547 0%, #262d2f 60%, #1b2021 100%); }
+.tgroup.kind-nam, .stile.kind-nam { background: linear-gradient(100deg, #574224 0%, #4a4f33 45%, #3f4a55 100%); }
 .tgroup.kind-nam .ticon { color: #d8d8d0; }
 .ticon { color: #f2f2f2; margin-right: 1px; }
 .ticon svg { width: 18px; height: 18px; }
@@ -119,3 +135,7 @@ main { background: var(--bg); gap: 8px; padding: 8px; }
 
 footer { background: var(--bg); border-top: 1px solid #000; }
 footer a { color: var(--faint); }
+
+.strip-head { background: #000; border-bottom: 1px solid #5b5b5b; }
+body.collapsed .strip { background: linear-gradient(#3c3c3c, #2b2b2b); }
+.stile { border: 1.5px solid #c4c4c4; box-sizing: border-box; }

@@ -26,6 +26,10 @@ import openpyxl
 ROOT = Path(__file__).resolve().parent.parent
 COL_NUM, COL_MODEL, COL_BASED = "#", "FM9 amp model", "Based on (real amp)"
 RENAMES = {"CAPTAINHOOK": "CAPTHOOK"}
+# Rows the sheet puts under the group above that are really a different amp: each of these
+# starts a group of its own. Dizzy V4 Silver and Blue are two versions of the Diezel VH4;
+# the 5150III 50W isn't the 100W Stealth.
+SPLITS = {"DIZZYV4SILVER2", "515350WBLUE"}
 CAB_FIELDS = ("original_cab", "dynacab")
 
 
@@ -43,12 +47,12 @@ def read_groups(xlsx):
     groups, current = [], None
     for r in data:
         follower = str(r[i_based] or "").strip().lower().startswith("(same base amp")
-        if not follower or current is None:
-            current = []
-            groups.append(current)
         k = key(r[i_model])
         for a, b in RENAMES.items():
             k = k.replace(a, b)
+        if not follower or current is None or k in SPLITS:
+            current = []
+            groups.append(current)
         current.append(k)
     return [g for g in groups if len(g) > 1]
 
@@ -66,9 +70,9 @@ def main():
     index_path = ROOT / "ui" / "img" / "amps" / "index.json"
     index = json.loads(index_path.read_text(encoding="utf-8"))
 
+    # cab_from stays: on a second run the cabs filled in last time are already there.
     for e in amps["amps"]:
-        for f in ("family", "cab_from"):
-            e.pop(f, None)
+        e.pop("family", None)
 
     filled, photos_changed, unmatched = 0, 0, []
     for g in read_groups(xlsx):

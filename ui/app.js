@@ -870,6 +870,79 @@ function render(state) {
   main.scrollTop = scroll;
 }
 
+// ---------- collapsed strip ----------
+
+let collapsed = false;
+let reCollapse = false;   // opened by hovering or a preset change: collapse again when the mouse leaves
+let pointerInside = true;
+let hideTimer = null;
+let hoverTimer = null;
+let lastPreset = null;
+
+/** Resolves when the window has changed size (or after `ms`). */
+function windowResized(ms) {
+  return new Promise((done) => {
+    const finish = () => { clearTimeout(t); window.removeEventListener("resize", finish); done(); };
+    const t = setTimeout(finish, ms);
+    window.addEventListener("resize", finish);
+  });
+}
+
+async function setCollapsed(on) {
+  if (on === collapsed) return;
+  collapsed = on;
+  clearTimeout(hideTimer);
+  if (on) {
+    $("settings").classList.add("hidden");
+    if (galleryOpen) closeGallery();
+    renderStrip(lastState);
+  }
+  // Blank the window while it changes size, then show the new layout at once,
+  // so the half-way steps (strip at full width, content squeezed) never show.
+  document.body.classList.add("switching");
+  const resized = windowResized(300);
+  await invoke("set_collapsed", { collapsed: on });
+  await resized;
+  document.body.classList.toggle("collapsed", on);
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("switching")));
+}
+
+/** Open the strip: by hand stays open; by hover or preset change closes again. */
+function openStrip(temporary) {
+  reCollapse = temporary;
+  setCollapsed(false);
+}
+
+function busy() {
+  return !$("settings").classList.contains("hidden") || galleryOpen;
+}
+
+function scheduleHide(ms) {
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    if (!pointerInside && !busy() && (reCollapse || (settings && settings.auto_hide))) setCollapsed(true);
+  }, ms);
+}
+
+function renderStrip(state) {
+  $("strip-dot").className = "dot" + (state && state.connected ? " on" : state && state.demo ? " demo" : "");
+  const box = $("strip-tiles");
+  box.replaceChildren();
+  const slots = ((state && state.slots) || []).filter((s) => settings && settings.show.includes(s.id) && s.present !== false);
+  const order = kindOrder();
+  slots.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  let name = "";
+  for (const s of slots) {
+    const all = state.slots.filter((x) => x.kind === s.kind);
+    const t = el("div", "stile kind-" + s.kind, String(all.indexOf(s) + 1));
+    const model = s.model || ((s.parts || []).find((p) => p.model) || {}).model || "";
+    t.title = `${s.label}${model ? ": " + model : ""}`;
+    box.append(t);
+    if (!name && s.kind === "amp" && s.model) name = realName(s.info, s.model);
+  }
+  $("strip-name").textContent = name || (state && state.preset) || "";
+}
+
 function redraw() {
   if (lastState) render(lastState);
   if (galleryOpen) renderGallery();
@@ -881,6 +954,14 @@ function onState(state) {
   if (json === lastStateJson) return;
   lastStateJson = json;
   render(state);
+  renderStrip(state);
+  // A new preset while collapsed: open for a few seconds.
+  const preset = state.preset || "";
+  if (lastPreset !== null && preset && preset !== lastPreset && collapsed && settings && settings.peek_on_preset) {
+    openStrip(true);
+    scheduleHide(4000);
+  }
+  if (preset) lastPreset = preset;
 }
 
 function pasteTargetModel() {
@@ -1020,13 +1101,27 @@ async function openSettings() {
   $("s-fx").checked = settings.read_fx_on_preset !== false;
   $("s-status").value = String(settings.status_ms || 1000);
   $("s-top").checked = settings.always_on_top;
+  $("s-with").checked = !!settings.with_editor;
+  $("s-autohide").checked = !!settings.auto_hide;
+  $("s-peek").checked = !!settings.peek_on_preset;
+  $("s-minwith").checked = !!settings.minimize_with_editor;
+  syncWithEditor();
   $("s-log").checked = settings.log;
   $("s-demo").checked = settings.demo;
   $("s-fit").checked = !!settings.match_editor_height;
   $("s-dock").checked = !!settings.dock_to_editor;
+  $("s-scale").checked = !!settings.scale_with_editor;
+  showScaleInfo();
   renderCardSettings();
   await refreshNamStatus();
   $("settings").classList.remove("hidden");
+}
+
+/** "Come up with the editor" only matters while "Keep window on top" is off. */
+function syncWithEditor() {
+  const off = $("s-top").checked;
+  $("s-with").disabled = off;
+  $("s-with-row").classList.toggle("disabled", off);
 }
 
 /** Settings > Cards: a checkbox for each thing a card can show. */
@@ -1051,6 +1146,26 @@ function renderCardSettings() {
       box.append(row);
     }
   }
+}
+
+/** Settings > Other: the editor's size now, and the size AmpLens was calibrated at. */
+async function showScaleInfo() {
+  let size = null;
+  try { size = await invoke("editor_size"); } catch (_) { /* ignore */ }
+  const now = size ? `Editor window now: ${Math.round(size.w)} \u00d7 ${Math.round(size.h)}.` : "The editor's window isn't open.";
+  const cal = settings.editor_ref_height > 0 ? ` Calibrated at ${Math.round(settings.editor_ref_height)} tall.` : " Not calibrated yet.";
+  $("s-scale-info").textContent = now + cal;
+  $("s-scale").disabled = !(settings.editor_ref_height > 0);
+}
+
+async function calibrateEditor() {
+  try {
+    settings = await invoke("calibrate_editor");
+    toast("Calibrated: AmpLens is at 100% when the editor is this size");
+  } catch (err) {
+    toast(String(err));
+  }
+  showScaleInfo();
 }
 
 function showSettingsTab(tab) {
@@ -1097,7 +1212,13 @@ async function saveSettings() {
     demo: $("s-demo").checked,
     match_editor_height: $("s-fit").checked,
     dock_to_editor: $("s-dock").checked,
+    scale_with_editor: $("s-scale").checked,
+    with_editor: $("s-with").checked,
+    auto_hide: $("s-autohide").checked,
+    peek_on_preset: $("s-peek").checked,
+    minimize_with_editor: $("s-minwith").checked,
   };
+  syncWithEditor();
   await invoke("set_settings", { settings });
   $("log").classList.toggle("hidden", !settings.log);
 }
@@ -1118,6 +1239,12 @@ async function loadPacks() {
   }
   const w = await fetchJson("wiki_amps.json");
   if (w && w.anchors) wikiAmps = w;
+  // macOS draws the window buttons over our own title bar strip.
+  if (/Mac/i.test(navigator.platform || navigator.userAgent)) document.body.classList.add("mac");
+  // The title bar keeps its size when the content scales with the editor.
+  if (window.__TAURI__ && window.__TAURI__.event) {
+    window.__TAURI__.event.listen("zoom", (e) => document.documentElement.style.setProperty("--zoom", String(e.payload || 1)));
+  }
   const fam = await fetchJson("families.json");
   for (const names of Object.values((fam && fam.families) || {})) for (const n of names) families.set(nameKey(n), names);
   packs.cab.speakers = await fetchJson("img/cabs/speakers.json");
@@ -1133,7 +1260,8 @@ async function init() {
   for (const b of document.querySelectorAll(".g-tab")) b.onclick = () => switchGallery(b.dataset.kind);
   $("s-close").onclick = () => $("settings").classList.add("hidden");
   for (const b of document.querySelectorAll(".s-tab")) b.onclick = () => showSettingsTab(b.dataset.tab);
-  for (const id of ["s-poll", "s-chan", "s-fx", "s-status", "s-port", "s-top", "s-log", "s-demo", "s-fit", "s-dock"]) {
+  $("s-calibrate").onclick = calibrateEditor;
+  for (const id of ["s-poll", "s-chan", "s-fx", "s-status", "s-port", "s-top", "s-log", "s-demo", "s-fit", "s-dock", "s-scale", "s-with", "s-autohide", "s-peek", "s-minwith"]) {
     $(id).addEventListener("change", saveSettings);
   }
   $("s-folder").onclick = () => invoke("open_data_folder");
@@ -1157,6 +1285,23 @@ async function init() {
   $("log-clear").onclick = () => { logLines.length = 0; $("log-lines").textContent = ""; };
   $("log-copy").onclick = () => navigator.clipboard.writeText(logLines.join("\n"));
   $("amps").addEventListener("mouseleave", () => { hoveredKey = null; });
+
+  // Collapsing: the button, a click on the strip, and hovering (with Auto-hide).
+  $("collapse-btn").onclick = () => { reCollapse = false; setCollapsed(true); };
+  $("strip").addEventListener("click", () => { clearTimeout(hoverTimer); openStrip(false); });
+  document.documentElement.addEventListener("mouseenter", () => {
+    pointerInside = true;
+    clearTimeout(hideTimer);
+    if (collapsed && settings && settings.auto_hide) {
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => { if (pointerInside && collapsed) openStrip(true); }, 250);
+    }
+  });
+  document.documentElement.addEventListener("mouseleave", () => {
+    pointerInside = false;
+    clearTimeout(hoverTimer);
+    if (!collapsed && (reCollapse || (settings && settings.auto_hide))) scheduleHide(reCollapse ? 1200 : 2500);
+  });
 
   window.addEventListener("dragover", (e) => e.preventDefault());
   window.addEventListener("drop", (e) => e.preventDefault());

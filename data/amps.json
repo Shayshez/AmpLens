@@ -343,20 +343,6 @@
           "to": 89,
           "name": "2x10 SUPER TWEED MIX",
           "about": "Fender. Two 10\" Weber Sig-10S speakers in a Hamilton-Kolby Tweed SPR-210 amp, a Fender Super clone"
-        },
-        {
-          "bank": "Factory 1",
-          "from": 667,
-          "to": 673,
-          "name": "2x10 B-Face Vibe Lux",
-          "about": "Based on a 1960’s-era Fender Blackface Vibrolux with original 10” Jensen speakers. Source: AustinBuddy’s Vintage Black & Tweed Cab Pack."
-        },
-        {
-          "bank": "Legacy",
-          "from": 152,
-          "to": 152,
-          "name": "2x10 FEN ROOM MIX (TAF)",
-          "about": "Fender. '59 2x10 Fender cabinet with Jensens, UltraRes"
         }
       ]
     },
@@ -400,6 +386,20 @@
           "to": 33,
           "name": "4x10 BASSGUY P10 (RW)",
           "about": "Fender. Reproduction Narrow Panel Tweed Bassman cabinet loaded with vintage '57 Jensen P10Qs. Crunchy upper-mids, scooped low-mids, and tons of low-end below 70Hz"
+        },
+        {
+          "bank": "Factory 2",
+          "from": 195,
+          "to": 205,
+          "name": "4x10 Bassguy",
+          "about": "Based on a Fender Bassman. Source: Cab Pack 10 - Universal Noise Storage Vol. 2."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 220,
+          "to": 265,
+          "name": "4x10 Super Verb",
+          "about": "Based on a 4x10 Fender Blackface Super Reverb (1967). Source: Cab Pack 22 - Wellspring UltraRes Collection Vol. 2."
         }
       ]
     },
@@ -646,20 +646,6 @@
           "to": 751,
           "name": "2x12 B-Face B-Man",
           "about": "Based on a mid-1960’s-era Fender Blackface Bassman with a 2x12 closed-back cab with original Jensen speakers. Source: AustinBuddy’s Fantastic 2x12s Cab Pack."
-        },
-        {
-          "bank": "Factory 1",
-          "from": 957,
-          "to": 964,
-          "name": "2x12 Double Verb 57",
-          "about": "Based on a Fender Twin (Cab Pack 4 - Universal Noise Storage) or 1960s Fender Silverface Twin with Jensen speakers (Cab Pack 15 - American 2x12s) or a '68 Fender Twin Reverb (Cab Pack 21 - Wellspring UltraRes Collection Vol. 1)"
-        },
-        {
-          "bank": "Factory 1",
-          "from": 966,
-          "to": 1024,
-          "name": "2x12 Double Verb",
-          "about": "Based on a Fender Twin (Cab Pack 4 - Universal Noise Storage) or 1960s Fender Silverface Twin with Jensen speakers (Cab Pack 15 - American 2x12s) or a '68 Fender Twin Reverb (Cab Pack 21 - Wellspring UltraRes Collection Vol. 1)."
         }
       ]
     },
@@ -697,20 +683,6 @@
           "to": 751,
           "name": "2x12 B-Face B-Man",
           "about": "Based on a mid-1960’s-era Fender Blackface Bassman with a 2x12 closed-back cab with original Jensen speakers. Source: AustinBuddy’s Fantastic 2x12s Cab Pack."
-        },
-        {
-          "bank": "Factory 1",
-          "from": 957,
-          "to": 964,
-          "name": "2x12 Double Verb 57",
-          "about": "Based on a Fender Twin (Cab Pack 4 - Universal Noise Storage) or 1960s Fender Silverface Twin with Jensen speakers (Cab Pack 15 - American 2x12s) or a '68 Fender Twin Reverb (Cab Pack 21 - Wellspring UltraRes Collection Vol. 1)"
-        },
-        {
-          "bank": "Factory 1",
-          "from": 966,
-          "to": 1024,
-          "name": "2x12 Double Verb",
-          "about": "Based on a Fender Twin (Cab Pack 4 - Universal Noise Storage) or 1960s Fender Silverface Twin with Jensen speakers (Cab Pack 15 - American 2x12s) or a '68 Fender Twin Reverb (Cab Pack 21 - Wellspring UltraRes Collection Vol. 1)."
         }
       ]
     },
@@ -1249,13 +1221,6 @@
           "to": 381,
           "name": "4x12",
           "about": "Based on an EVH 5150III 4x12 Straight Cabinet with Celestion G12EVH speakers, created by Chris Broderick. Source: Cab Pack 5 - The 4×12 Collection (included with Cab Pack 14)."
-        },
-        {
-          "bank": "Legacy",
-          "from": 124,
-          "to": 124,
-          "name": "4x12 5153 MIX #1",
-          "about": "EVH 5150 / PVH 6160. 4x12 EVH 5150 III cabinet, mixed microphones, UltraRes (Cab Pack 14)"
         }
       ]
     },
@@ -1302,13 +1267,6 @@
           "to": 381,
           "name": "4x12",
           "about": "Based on an EVH 5150III 4x12 Straight Cabinet with Celestion G12EVH speakers, created by Chris Broderick. Source: Cab Pack 5 - The 4×12 Collection (included with Cab Pack 14)."
-        },
-        {
-          "bank": "Legacy",
-          "from": 124,
-          "to": 124,
-          "name": "4x12 5153 MIX #1",
-          "about": "EVH 5150 / PVH 6160. 4x12 EVH 5150 III cabinet, mixed microphones, UltraRes (Cab Pack 14)"
         }
       ]
     },
@@ -1355,13 +1313,6 @@
           "to": 381,
           "name": "4x12",
           "about": "Based on an EVH 5150III 4x12 Straight Cabinet with Celestion G12EVH speakers, created by Chris Broderick. Source: Cab Pack 5 - The 4×12 Collection (included with Cab Pack 14)."
-        },
-        {
-          "bank": "Legacy",
-          "from": 124,
-          "to": 124,
-          "name": "4x12 5153 MIX #1",
-          "about": "EVH 5150 / PVH 6160. 4x12 EVH 5150 III cabinet, mixed microphones, UltraRes (Cab Pack 14)"
         }
       ]
     },
@@ -1392,7 +1343,6 @@
         "tip": "Guide: Tube Screamer with Drive low and Level high tightens high-gain amps; Tremonti's trick is Drive and Level at 10 with Tone at 0. Horizon Precision Drive is the modern metal tightener.",
         "basis": "guide"
       },
-      "family": "5153 100W STEALTH BLUE",
       "original_cab": "5150 4x12, 2x12 (G12H, G12EVH)",
       "cab_from": "5153 100W STEALTH BLUE",
       "factory_cabs": [
@@ -1409,13 +1359,6 @@
           "to": 381,
           "name": "4x12",
           "about": "Based on an EVH 5150III 4x12 Straight Cabinet with Celestion G12EVH speakers, created by Chris Broderick. Source: Cab Pack 5 - The 4×12 Collection (included with Cab Pack 14)."
-        },
-        {
-          "bank": "Legacy",
-          "from": 124,
-          "to": 124,
-          "name": "4x12 5153 MIX #1",
-          "about": "EVH 5150 / PVH 6160. 4x12 EVH 5150 III cabinet, mixed microphones, UltraRes (Cab Pack 14)"
         }
       ]
     },
@@ -2152,11 +2095,11 @@
           "about": "Dumble (\"Rumble\") EV-12L/12S. EVM 12S speakers in a 4x12 12L/12S \"Thiele\" Dumble cabinet, UltraRes, captured using the Mic+DI method, Cab Pack 17.  Before firmware 19: 4x12 Rumble EV12L Mix"
         },
         {
-          "bank": "Legacy",
-          "from": 12,
-          "to": 12,
-          "name": "1x12 SHIVER 121 (bg)",
-          "about": "Bogner (\"German Boutique\") Classic Lead 80 (\"Cali\") EV-12L/12S. Bogner Shiva 1x12 dual ported cab, Royer 121, Classic Lead 80, UltraRes (Cab Pack 17). Before Quantum 1.00: OwnHammer 1x12"
+          "bank": "Factory 1",
+          "from": 154,
+          "to": 173,
+          "name": "1x12 Bludo",
+          "about": "Based on a Bludotone closed-back ported cab (similar to Larry Carlton's Dumble cab) with a single 12\" WGS Blackhawk AlNiCo speaker. Source: Cab Pack 17 - Buddy’s Boutique Cabs."
         }
       ]
     },
@@ -2209,11 +2152,11 @@
           "about": "Dumble (\"Rumble\") EV-12L/12S. EVM 12S speakers in a 4x12 12L/12S \"Thiele\" Dumble cabinet, UltraRes, captured using the Mic+DI method, Cab Pack 17.  Before firmware 19: 4x12 Rumble EV12L Mix"
         },
         {
-          "bank": "Legacy",
-          "from": 12,
-          "to": 12,
-          "name": "1x12 SHIVER 121 (bg)",
-          "about": "Bogner (\"German Boutique\") Classic Lead 80 (\"Cali\") EV-12L/12S. Bogner Shiva 1x12 dual ported cab, Royer 121, Classic Lead 80, UltraRes (Cab Pack 17). Before Quantum 1.00: OwnHammer 1x12"
+          "bank": "Factory 1",
+          "from": 154,
+          "to": 173,
+          "name": "1x12 Bludo",
+          "about": "Based on a Bludotone closed-back ported cab (similar to Larry Carlton's Dumble cab) with a single 12\" WGS Blackhawk AlNiCo speaker. Source: Cab Pack 17 - Buddy’s Boutique Cabs."
         }
       ]
     },
@@ -2266,11 +2209,11 @@
           "about": "Dumble (\"Rumble\") EV-12L/12S. EVM 12S speakers in a 4x12 12L/12S \"Thiele\" Dumble cabinet, UltraRes, captured using the Mic+DI method, Cab Pack 17.  Before firmware 19: 4x12 Rumble EV12L Mix"
         },
         {
-          "bank": "Legacy",
-          "from": 12,
-          "to": 12,
-          "name": "1x12 SHIVER 121 (bg)",
-          "about": "Bogner (\"German Boutique\") Classic Lead 80 (\"Cali\") EV-12L/12S. Bogner Shiva 1x12 dual ported cab, Royer 121, Classic Lead 80, UltraRes (Cab Pack 17). Before Quantum 1.00: OwnHammer 1x12"
+          "bank": "Factory 1",
+          "from": 154,
+          "to": 173,
+          "name": "1x12 Bludo",
+          "about": "Based on a Bludotone closed-back ported cab (similar to Larry Carlton's Dumble cab) with a single 12\" WGS Blackhawk AlNiCo speaker. Source: Cab Pack 17 - Buddy’s Boutique Cabs."
         }
       ]
     },
@@ -2305,25 +2248,11 @@
       "family": "BOGFISH BROWN",
       "factory_cabs": [
         {
-          "bank": "Factory 2",
-          "from": 698,
-          "to": 701,
-          "name": "4x12 Euro",
-          "about": "Based on a Bogner 4x12 slant cab with V30 speakers. Source: Cab Pack 9 - ML Euro 4x12."
-        },
-        {
-          "bank": "Factory 2",
-          "from": 980,
-          "to": 1000,
-          "name": "4x12 Uber",
-          "about": "Based on a Bogner Uberkab with Celestion V30 and T75 speakers. Source: Cab Pack 5 - 4x12 Collection (included with Cab Pack 14)"
-        },
-        {
           "bank": "Legacy",
-          "from": 48,
-          "to": 48,
-          "name": "4x12 GERMAN BOUTIQUE",
-          "about": "Bogner (\"German Boutique\") V30. Bogner 4x12 Uberkab with four Celestion Vintage 30s"
+          "from": 36,
+          "to": 36,
+          "name": "4x12 BASKETWEAVE G12M20 (RW)",
+          "about": "G12M (Greenback) Marshall. '68 Marshall Basketweave 4x12 loaded with 20-watt Celestion Heritage G12Ms. Brown sound all around"
         }
       ]
     },
@@ -2352,30 +2281,7 @@
       },
       "family": "BOGFISH BROWN",
       "dynacab": "4x12 Friedman V30",
-      "cab_from": "BOGFISH BROWN",
-      "factory_cabs": [
-        {
-          "bank": "Factory 2",
-          "from": 698,
-          "to": 701,
-          "name": "4x12 Euro",
-          "about": "Based on a Bogner 4x12 slant cab with V30 speakers. Source: Cab Pack 9 - ML Euro 4x12."
-        },
-        {
-          "bank": "Factory 2",
-          "from": 980,
-          "to": 1000,
-          "name": "4x12 Uber",
-          "about": "Based on a Bogner Uberkab with Celestion V30 and T75 speakers. Source: Cab Pack 5 - 4x12 Collection (included with Cab Pack 14)"
-        },
-        {
-          "bank": "Legacy",
-          "from": 48,
-          "to": 48,
-          "name": "4x12 GERMAN BOUTIQUE",
-          "about": "Bogner (\"German Boutique\") V30. Bogner 4x12 Uberkab with four Celestion Vintage 30s"
-        }
-      ]
+      "cab_from": "BOGFISH BROWN"
     },
     {
       "name": "BRIT 800 2204 HIGH",
@@ -3500,7 +3406,16 @@
         ],
         "tip": "Transparent drives suit boutique edge-of-breakup amps: Timothy with low Gain and bass cut, Tone of Kings or Jam Ray as clean boosts, Heartpedal 11 to add mild overdrive without changing character (guide).",
         "basis": "suggested"
-      }
+      },
+      "factory_cabs": [
+        {
+          "bank": "Factory 1",
+          "from": 577,
+          "to": 598,
+          "name": "1x15 Buttery",
+          "about": "Based on a Budda cabinet with a single “Phat 15” speaker. Source: Cab Pack 6 - Cabs in the Attic."
+        }
+      ]
     },
     {
       "name": "CA3+ CLEAN",
@@ -4788,6 +4703,13 @@
           "to": 153,
           "name": "2x12 ART+TANGO JR MIX (TAF)",
           "about": "G12H. 2x12, mix of a Black Star Artisan G12H and Orange V30, UltraRes"
+        },
+        {
+          "bank": "Factory 2",
+          "from": 93,
+          "to": 96,
+          "name": "2x12 ORNG M25",
+          "about": "Based on an Orange PPC212 closed-back cab with Celestion G12M25 Greenbacks. Source: OwnHammer 212 ORNG."
         }
       ]
     },
@@ -5286,6 +5208,13 @@
           "to": 693,
           "name": "4x12 DZL-RL V30",
           "about": "Based on a Diezel 4x12 rear-loaded cab with V30 speakers. Source: OwnHammer 412 DZL-RL."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 682,
+          "to": 685,
+          "name": "4x12 Dizzy K100",
+          "about": "Based on a Diezel 4x12 front-loaded with Celestion G12K-100 speakers. Source: Cab Pack 24 - ML Dizzy."
         }
       ]
     },
@@ -5511,11 +5440,11 @@
           "about": "Based on a 1960’s-era Fender Blackface Vibrolux with original 10” Jensen speakers. Source: AustinBuddy’s Vintage Black & Tweed Cab Pack."
         },
         {
-          "bank": "Factory 1",
-          "from": 428,
-          "to": 434,
-          "name": "1x12 Pappa",
-          "about": "Based on a unique Texas-made boutique Pappas amp (similar to a Blackface Deluxe on steroids), 1x12 open-back with a “Special Design” Jensen speaker. Source: AustinBuddy’s Vintage Cool and Rare Cab Pack."
+          "bank": "Legacy",
+          "from": 14,
+          "to": 14,
+          "name": "1x12 TWEED DELUXE (RW)",
+          "about": "Fender. Tweed Deluxe narrow panel from 1956 with the original Jensen P12R speaker for the purists. Rounder, warmer sound than the Blue\""
         }
       ]
     },
@@ -6077,7 +6006,7 @@
         "tip": "Guide: use a drive as a tightener: low Drive, high Level into the amp. Full OD with low Drive into a high-gain amp for crushing heavy tone; Horizon Precision Drive for modern metal.",
         "basis": "guide"
       },
-      "family": "DIZZY V4 BLUE 2",
+      "family": "DIZZY V4 SILVER 2",
       "original_cab": "Diezel 4x12 (V30, G12-100)",
       "dynacab": "4x12 Recto Straight",
       "cab_from": "DIZZY V4 BLUE 2",
@@ -6131,7 +6060,7 @@
         "tip": "Guide: use a drive as a tightener: low Drive, high Level into the amp. Full OD with low Drive into a high-gain amp for crushing heavy tone; Horizon Precision Drive for modern metal.",
         "basis": "guide"
       },
-      "family": "DIZZY V4 BLUE 2",
+      "family": "DIZZY V4 SILVER 2",
       "original_cab": "Diezel 4x12 (V30, G12-100)",
       "dynacab": "4x12 Recto Straight",
       "cab_from": "DIZZY V4 BLUE 2",
@@ -6185,7 +6114,7 @@
         "tip": "Guide: use a drive as a tightener: low Drive, high Level into the amp. Full OD with low Drive into a high-gain amp for crushing heavy tone; Horizon Precision Drive for modern metal.",
         "basis": "guide"
       },
-      "family": "DIZZY V4 BLUE 2",
+      "family": "DIZZY V4 SILVER 2",
       "original_cab": "Diezel 4x12 (V30, G12-100)",
       "dynacab": "4x12 Recto Straight",
       "cab_from": "DIZZY V4 BLUE 2",
@@ -6393,18 +6322,18 @@
           "about": "Based on a mid-1960’s-era Fender Blackface Bassman with a 2x12 closed-back cab with original Jensen speakers. Source: AustinBuddy’s Fantastic 2x12s Cab Pack."
         },
         {
-          "bank": "Factory 2",
-          "from": 769,
-          "to": 772,
-          "name": "4x12 MAR-TV M25",
-          "about": "Based on a Marshall 1960TV 4x12 cabinet, 2003 Celestion 75-Hz cone 25-watt G12M speaker. Source: OwnHammer 412 MAR-TV."
+          "bank": "Factory 1",
+          "from": 684,
+          "to": 745,
+          "name": "2x12 '59 Tweed Dbl",
+          "about": "Based on Keith Urban’s own “#1” 1959 Fender Tweed Twin with Two-Rock CR12 speakers. Source: Cab Pack 15 - American 2x12s."
         },
         {
-          "bank": "Factory 2",
-          "from": 951,
-          "to": 979,
-          "name": "4x12 TV",
-          "about": "Based on a Marshall 1960TV cab. Source: Cab Pack 14 - The 4x12 Collection 2.0."
+          "bank": "Factory 1",
+          "from": 811,
+          "to": 834,
+          "name": "2x12 Brown Super",
+          "about": "Based on a Fender Brownface Super, all original. Source: Cab Pack 15 - American 2x12s."
         }
       ]
     },
@@ -7969,7 +7898,16 @@
         "tip": "Guide: use a drive as a tightener: low Drive, high Level into the amp. Full OD with low Drive into a high-gain amp for crushing heavy tone; Horizon Precision Drive for modern metal.",
         "basis": "guide"
       },
-      "family": "FRYETTE D60 LESS"
+      "family": "FRYETTE D60 LESS",
+      "factory_cabs": [
+        {
+          "bank": "Factory 2",
+          "from": 726,
+          "to": 729,
+          "name": "4x12 Fry Fat Cab",
+          "about": "Based on a Fryette 4x12 Fat-Cab with custom Eminence P50E speakers."
+        }
+      ]
     },
     {
       "name": "FRYETTE D60 MORE",
@@ -8002,6 +7940,13 @@
       "dynacab": "4x12 Friedman V30",
       "cab_from": "FRYETTE D60 LESS",
       "factory_cabs": [
+        {
+          "bank": "Factory 2",
+          "from": 726,
+          "to": 729,
+          "name": "4x12 Fry Fat Cab",
+          "about": "Based on a Fryette 4x12 Fat-Cab with custom Eminence P50E speakers."
+        },
         {
           "bank": "Legacy",
           "from": 45,
@@ -8084,24 +8029,24 @@
       "factory_cabs": [
         {
           "bank": "Factory 2",
-          "from": 386,
-          "to": 460,
-          "name": "4x12 AX",
-          "about": "Based on a well-worn Marshall 1960AX 4x12 with Greenbacks and V30s. Source: OBOT The Robot Cab Pack."
-        },
-        {
-          "bank": "Factory 2",
-          "from": 569,
-          "to": 572,
-          "name": "4x12 Brit Oversize",
-          "about": "Based on an oversized, heavy 4x12 Marshall Mode Four cabinet with custom V30MFs."
-        },
-        {
-          "bank": "Factory 2",
           "from": 686,
           "to": 689,
           "name": "4x12 Dizzy V30",
           "about": "Based on a Diezel 4x12 front-loaded with V30 speakers. Source: Cab Pack 24 - ML Dizzy."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 690,
+          "to": 693,
+          "name": "4x12 DZL-RL V30",
+          "about": "Based on a Diezel 4x12 rear-loaded cab with V30 speakers. Source: OwnHammer 412 DZL-RL."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 682,
+          "to": 685,
+          "name": "4x12 Dizzy K100",
+          "about": "Based on a Diezel 4x12 front-loaded with Celestion G12K-100 speakers. Source: Cab Pack 24 - ML Dizzy."
         }
       ]
     },
@@ -8138,24 +8083,24 @@
       "factory_cabs": [
         {
           "bank": "Factory 2",
-          "from": 386,
-          "to": 460,
-          "name": "4x12 AX",
-          "about": "Based on a well-worn Marshall 1960AX 4x12 with Greenbacks and V30s. Source: OBOT The Robot Cab Pack."
-        },
-        {
-          "bank": "Factory 2",
-          "from": 569,
-          "to": 572,
-          "name": "4x12 Brit Oversize",
-          "about": "Based on an oversized, heavy 4x12 Marshall Mode Four cabinet with custom V30MFs."
-        },
-        {
-          "bank": "Factory 2",
           "from": 686,
           "to": 689,
           "name": "4x12 Dizzy V30",
           "about": "Based on a Diezel 4x12 front-loaded with V30 speakers. Source: Cab Pack 24 - ML Dizzy."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 690,
+          "to": 693,
+          "name": "4x12 DZL-RL V30",
+          "about": "Based on a Diezel 4x12 rear-loaded cab with V30 speakers. Source: OwnHammer 412 DZL-RL."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 682,
+          "to": 685,
+          "name": "4x12 Dizzy K100",
+          "about": "Based on a Diezel 4x12 front-loaded with Celestion G12K-100 speakers. Source: Cab Pack 24 - ML Dizzy."
         }
       ]
     },
@@ -8203,6 +8148,13 @@
           "to": 693,
           "name": "4x12 DZL-RL V30",
           "about": "Based on a Diezel 4x12 rear-loaded cab with V30 speakers. Source: OwnHammer 412 DZL-RL."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 682,
+          "to": 685,
+          "name": "4x12 Dizzy K100",
+          "about": "Based on a Diezel 4x12 front-loaded with Celestion G12K-100 speakers. Source: Cab Pack 24 - ML Dizzy."
         }
       ]
     },
@@ -9033,13 +8985,6 @@
       "factory_cabs": [
         {
           "bank": "Factory 2",
-          "from": 308,
-          "to": 311,
-          "name": "4x12 Citrus '71",
-          "about": "Based on a rare 1971 oversized Orange 4x12 cab with G12H 55 speakers."
-        },
-        {
-          "bank": "Factory 2",
           "from": 386,
           "to": 460,
           "name": "4x12 AX",
@@ -9051,6 +8996,13 @@
           "to": 572,
           "name": "4x12 Brit Oversize",
           "about": "Based on an oversized, heavy 4x12 Marshall Mode Four cabinet with custom V30MFs."
+        },
+        {
+          "bank": "Legacy",
+          "from": 34,
+          "to": 34,
+          "name": "4x12 BASKETWEAVE G12H30 (RW)",
+          "about": "G12H Marshall. '68 Marshall Basketweave 4x12 loaded with a matched quad of vintage, 30-watt, Celestion G12H \"blackbacks\". T1281 frames and \"444\", 55Hz bass cones from the late 70's. Unleash your inner Jimi, or Jimmy, if you prefer"
         }
       ]
     },
@@ -9183,13 +9135,6 @@
       "factory_cabs": [
         {
           "bank": "Factory 2",
-          "from": 308,
-          "to": 311,
-          "name": "4x12 Citrus '71",
-          "about": "Based on a rare 1971 oversized Orange 4x12 cab with G12H 55 speakers."
-        },
-        {
-          "bank": "Factory 2",
           "from": 386,
           "to": 460,
           "name": "4x12 AX",
@@ -9201,6 +9146,13 @@
           "to": 572,
           "name": "4x12 Brit Oversize",
           "about": "Based on an oversized, heavy 4x12 Marshall Mode Four cabinet with custom V30MFs."
+        },
+        {
+          "bank": "Legacy",
+          "from": 34,
+          "to": 34,
+          "name": "4x12 BASKETWEAVE G12H30 (RW)",
+          "about": "G12H Marshall. '68 Marshall Basketweave 4x12 loaded with a matched quad of vintage, 30-watt, Celestion G12H \"blackbacks\". T1281 frames and \"444\", 55Hz bass cones from the late 70's. Unleash your inner Jimi, or Jimmy, if you prefer"
         }
       ]
     },
@@ -9247,10 +9199,10 @@
         },
         {
           "bank": "Legacy",
-          "from": 45,
-          "to": 45,
-          "name": "4x12 SOLO V12 (RW)",
-          "about": "Eminence Soldano (\"Solo\"). Soldano 412B loaded with four Eminence Legend V12s. A lot more high-end than the S12X version. It's a front-loaded cab with lots o' resonance so you may need to back the mics off a bit more than usual"
+          "from": 34,
+          "to": 34,
+          "name": "4x12 BASKETWEAVE G12H30 (RW)",
+          "about": "G12H Marshall. '68 Marshall Basketweave 4x12 loaded with a matched quad of vintage, 30-watt, Celestion G12H \"blackbacks\". T1281 frames and \"444\", 55Hz bass cones from the late 70's. Unleash your inner Jimi, or Jimmy, if you prefer"
         }
       ]
     },
@@ -10982,6 +10934,13 @@
       "factory_cabs": [
         {
           "bank": "Legacy",
+          "from": 49,
+          "to": 49,
+          "name": "4x12 PVH 6160 (RW)",
+          "about": "EVH 5150 / PVH 6160. Older model Peavey 5150 4x12 cabinet loaded with four Sheffield 1200 speakers"
+        },
+        {
+          "bank": "Legacy",
           "from": 124,
           "to": 124,
           "name": "4x12 5153 MIX #1",
@@ -10993,13 +10952,6 @@
           "to": 125,
           "name": "4x12 5153 MIX #2",
           "about": "EVH 5150 / PVH 6160. 4x12 EVH 5150 III cabinet, mixed microphones, UltraRes (Cab Pack 14)"
-        },
-        {
-          "bank": "Legacy",
-          "from": 160,
-          "to": 160,
-          "name": "4x12 5153 121 G",
-          "about": "EVH 5150 / PVH 6160. 4x12 EVH 5150 III cabinet, Royer 121, UltraRes (Cab Pack 14). Specifically intended to be used in mixes in the box"
         }
       ]
     },
@@ -11032,7 +10984,16 @@
         "tip": "Guide: Tube Screamer with Drive low and Level high tightens high-gain amps; Tremonti's trick is Drive and Level at 10 with Tone at 0. Horizon Precision Drive is the modern metal tightener.",
         "basis": "guide"
       },
-      "family": "PVH 6160+ CLEAN"
+      "family": "PVH 6160+ CLEAN",
+      "factory_cabs": [
+        {
+          "bank": "Legacy",
+          "from": 49,
+          "to": 49,
+          "name": "4x12 PVH 6160 (RW)",
+          "about": "EVH 5150 / PVH 6160. Older model Peavey 5150 4x12 cabinet loaded with four Sheffield 1200 speakers"
+        }
+      ]
     },
     {
       "name": "PVH 6160+ CLEAN BRIGHT",
@@ -11062,7 +11023,16 @@
       },
       "family": "PVH 6160+ CLEAN",
       "original_cab": "Peavey 4x12 (V30)",
-      "cab_from": "PVH 6160+ CLEAN"
+      "cab_from": "PVH 6160+ CLEAN",
+      "factory_cabs": [
+        {
+          "bank": "Legacy",
+          "from": 49,
+          "to": 49,
+          "name": "4x12 PVH 6160 (RW)",
+          "about": "EVH 5150 / PVH 6160. Older model Peavey 5150 4x12 cabinet loaded with four Sheffield 1200 speakers"
+        }
+      ]
     },
     {
       "name": "PVH 6160+ CRUNCH",
@@ -11092,7 +11062,16 @@
       },
       "family": "PVH 6160+ CLEAN",
       "original_cab": "Peavey 4x12 (V30)",
-      "cab_from": "PVH 6160+ CLEAN"
+      "cab_from": "PVH 6160+ CLEAN",
+      "factory_cabs": [
+        {
+          "bank": "Legacy",
+          "from": 49,
+          "to": 49,
+          "name": "4x12 PVH 6160 (RW)",
+          "about": "EVH 5150 / PVH 6160. Older model Peavey 5150 4x12 cabinet loaded with four Sheffield 1200 speakers"
+        }
+      ]
     },
     {
       "name": "PVH 6160+ CRUNCH BRIGHT",
@@ -11122,7 +11101,16 @@
       },
       "family": "PVH 6160+ CLEAN",
       "original_cab": "Peavey 4x12 (V30)",
-      "cab_from": "PVH 6160+ CLEAN"
+      "cab_from": "PVH 6160+ CLEAN",
+      "factory_cabs": [
+        {
+          "bank": "Legacy",
+          "from": 49,
+          "to": 49,
+          "name": "4x12 PVH 6160 (RW)",
+          "about": "EVH 5150 / PVH 6160. Older model Peavey 5150 4x12 cabinet loaded with four Sheffield 1200 speakers"
+        }
+      ]
     },
     {
       "name": "PVH 6160+ LEAD",
@@ -11153,7 +11141,16 @@
       },
       "family": "PVH 6160+ CLEAN",
       "original_cab": "Peavey 4x12 (V30)",
-      "cab_from": "PVH 6160+ CLEAN"
+      "cab_from": "PVH 6160+ CLEAN",
+      "factory_cabs": [
+        {
+          "bank": "Legacy",
+          "from": 49,
+          "to": 49,
+          "name": "4x12 PVH 6160 (RW)",
+          "about": "EVH 5150 / PVH 6160. Older model Peavey 5150 4x12 cabinet loaded with four Sheffield 1200 speakers"
+        }
+      ]
     },
     {
       "name": "RECTO1 ORANGE MODERN",
@@ -12778,6 +12775,13 @@
       },
       "factory_cabs": [
         {
+          "bank": "Factory 1",
+          "from": 490,
+          "to": 495,
+          "name": "1x12 Supremo Ext",
+          "about": "Based on a modern 12” closed-back extension cabinet for a Supro Titan, using the same speaker as in the modern Jupiter Supro (Supro HP12). Source: AustinBuddy’s Vintage Cool and Rare Cab Pack."
+        },
+        {
           "bank": "Factory 2",
           "from": 101,
           "to": 120,
@@ -12785,18 +12789,11 @@
           "about": "Based on a Mesa Boogie Dual Rectifier Tremoverb combo. Source: Cab Pack 21 - Wellspring UltraRes Collection Vol. 1."
         },
         {
-          "bank": "Factory 1",
-          "from": 99,
-          "to": 125,
-          "name": "1x12 AC-20 DLX",
-          "about": "Based on a Morgan AC20 with a single 12\" speaker (probably G12H). Source: Cab Pack 4 - Universal Noise Storage."
-        },
-        {
-          "bank": "Factory 1",
-          "from": 490,
-          "to": 495,
-          "name": "1x12 Supremo Ext",
-          "about": "Based on a modern 12” closed-back extension cabinet for a Supro Titan, using the same speaker as in the modern Jupiter Supro (Supro HP12). Source: AustinBuddy’s Vintage Cool and Rare Cab Pack."
+          "bank": "Legacy",
+          "from": 95,
+          "to": 95,
+          "name": "2x12 SUPREMO MIX",
+          "about": "Supro (\"Supremo\"). Supro with two 12\" speakers (Cab Pack 2)"
         }
       ]
     },
@@ -12836,6 +12833,13 @@
           "to": 6,
           "name": "1x12 BLACK SM57",
           "about": "Fender. Fender 1x12 Deluxe Verb with SM57 mic, UltraRes (Cab Pack 10)"
+        },
+        {
+          "bank": "Factory 1",
+          "from": 490,
+          "to": 495,
+          "name": "1x12 Supremo Ext",
+          "about": "Based on a modern 12” closed-back extension cabinet for a Supro Titan, using the same speaker as in the modern Jupiter Supro (Supro HP12). Source: AustinBuddy’s Vintage Cool and Rare Cab Pack."
         }
       ]
     },
@@ -12962,10 +12966,10 @@
         },
         {
           "bank": "Factory 2",
-          "from": 174,
-          "to": 174,
-          "name": "2x12c Clsc Lead 80 121 Thin CEL",
-          "about": "Based on a Celestion Classic Lead 80 speaker in a 2x12 closed-back cab. Source: Celestion Plus."
+          "from": 97,
+          "to": 100,
+          "name": "2x12 RECTO V60",
+          "about": "Based on a Mesa Boogie horizontal Rectifier 2x12 cabinet with 60W V30 speakers. Source: OwnHammer 212 Recto."
         }
       ]
     },
@@ -13013,10 +13017,10 @@
         },
         {
           "bank": "Factory 2",
-          "from": 174,
-          "to": 174,
-          "name": "2x12c Clsc Lead 80 121 Thin CEL",
-          "about": "Based on a Celestion Classic Lead 80 speaker in a 2x12 closed-back cab. Source: Celestion Plus."
+          "from": 97,
+          "to": 100,
+          "name": "2x12 RECTO V60",
+          "about": "Based on a Mesa Boogie horizontal Rectifier 2x12 cabinet with 60W V30 speakers. Source: OwnHammer 212 Recto."
         }
       ]
     },
@@ -13142,6 +13146,13 @@
           "to": 751,
           "name": "2x12 B-Face B-Man",
           "about": "Based on a mid-1960’s-era Fender Blackface Bassman with a 2x12 closed-back cab with original Jensen speakers. Source: AustinBuddy’s Fantastic 2x12s Cab Pack."
+        },
+        {
+          "bank": "Factory 1",
+          "from": 684,
+          "to": 745,
+          "name": "2x12 '59 Tweed Dbl",
+          "about": "Based on Keith Urban’s own “#1” 1959 Fender Tweed Twin with Two-Rock CR12 speakers. Source: Cab Pack 15 - American 2x12s."
         }
       ]
     },
@@ -13842,6 +13853,20 @@
           "to": 376,
           "name": "1x12 IIC+",
           "about": "Based on an all-original Mesa Boogie 1x12 Mark IIC+ combo. Source: OBOT The Robot Cab Pack."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 581,
+          "to": 638,
+          "name": "4x12 Cali",
+          "about": "Based on an 80’s Mesa Boogie cab (aka “Cliff’s Boogie”) with Mesa Black Shadow Lead 80s speakers (Cab Pack 14 - The 4x12 Collection 2.0 or Cab Pack 4 - Universal Noise Storage)."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 773,
+          "to": 776,
+          "name": "4x12 MES-ST V70",
+          "about": "Based on a Mesa Boogie Standard/Oversized straight 4x12 cabinet with 70W V30 speakers. Source: OwnHammer 412 Recto V70."
         }
       ]
     },
@@ -13879,6 +13904,20 @@
           "to": 376,
           "name": "1x12 IIC+",
           "about": "Based on an all-original Mesa Boogie 1x12 Mark IIC+ combo. Source: OBOT The Robot Cab Pack."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 581,
+          "to": 638,
+          "name": "4x12 Cali",
+          "about": "Based on an 80’s Mesa Boogie cab (aka “Cliff’s Boogie”) with Mesa Black Shadow Lead 80s speakers (Cab Pack 14 - The 4x12 Collection 2.0 or Cab Pack 4 - Universal Noise Storage)."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 773,
+          "to": 776,
+          "name": "4x12 MES-ST V70",
+          "about": "Based on a Mesa Boogie Standard/Oversized straight 4x12 cabinet with 70W V30 speakers. Source: OwnHammer 412 Recto V70."
         }
       ]
     },
@@ -13916,6 +13955,20 @@
           "to": 376,
           "name": "1x12 IIC+",
           "about": "Based on an all-original Mesa Boogie 1x12 Mark IIC+ combo. Source: OBOT The Robot Cab Pack."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 581,
+          "to": 638,
+          "name": "4x12 Cali",
+          "about": "Based on an 80’s Mesa Boogie cab (aka “Cliff’s Boogie”) with Mesa Black Shadow Lead 80s speakers (Cab Pack 14 - The 4x12 Collection 2.0 or Cab Pack 4 - Universal Noise Storage)."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 773,
+          "to": 776,
+          "name": "4x12 MES-ST V70",
+          "about": "Based on a Mesa Boogie Standard/Oversized straight 4x12 cabinet with 70W V30 speakers. Source: OwnHammer 412 Recto V70."
         }
       ]
     },
@@ -13953,6 +14006,20 @@
           "to": 376,
           "name": "1x12 IIC+",
           "about": "Based on an all-original Mesa Boogie 1x12 Mark IIC+ combo. Source: OBOT The Robot Cab Pack."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 581,
+          "to": 638,
+          "name": "4x12 Cali",
+          "about": "Based on an 80’s Mesa Boogie cab (aka “Cliff’s Boogie”) with Mesa Black Shadow Lead 80s speakers (Cab Pack 14 - The 4x12 Collection 2.0 or Cab Pack 4 - Universal Noise Storage)."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 773,
+          "to": 776,
+          "name": "4x12 MES-ST V70",
+          "about": "Based on a Mesa Boogie Standard/Oversized straight 4x12 cabinet with 70W V30 speakers. Source: OwnHammer 412 Recto V70."
         }
       ]
     },
@@ -14840,6 +14907,20 @@
           "to": 98,
           "name": "3x10 VIBRATO KING MIX",
           "about": "Fender. Fender Vibro-King with three 10\" speakers"
+        },
+        {
+          "bank": "Factory 2",
+          "from": 195,
+          "to": 205,
+          "name": "4x10 Bassguy",
+          "about": "Based on a Fender Bassman. Source: Cab Pack 10 - Universal Noise Storage Vol. 2."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 220,
+          "to": 265,
+          "name": "4x10 Super Verb",
+          "about": "Based on a 4x10 Fender Blackface Super Reverb (1967). Source: Cab Pack 22 - Wellspring UltraRes Collection Vol. 2."
         }
       ]
     },
@@ -14881,6 +14962,20 @@
           "to": 98,
           "name": "3x10 VIBRATO KING MIX",
           "about": "Fender. Fender Vibro-King with three 10\" speakers"
+        },
+        {
+          "bank": "Factory 2",
+          "from": 195,
+          "to": 205,
+          "name": "4x10 Bassguy",
+          "about": "Based on a Fender Bassman. Source: Cab Pack 10 - Universal Noise Storage Vol. 2."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 220,
+          "to": 265,
+          "name": "4x10 Super Verb",
+          "about": "Based on a 4x10 Fender Blackface Super Reverb (1967). Source: Cab Pack 22 - Wellspring UltraRes Collection Vol. 2."
         }
       ]
     },
@@ -14988,6 +15083,13 @@
           "to": 181,
           "name": "1x15 VIBRATO VERB MIX",
           "about": "15\" speakers Fender. 15\" JBL D130 speaker in a '65 blackface Fender Vibroverb (Cab Pack 21), UltraRes"
+        },
+        {
+          "bank": "Factory 1",
+          "from": 570,
+          "to": 576,
+          "name": "1x15 Band Tweed",
+          "about": "Based on a 1950’s-era Fender Tweed Bandmaster with a single 15\" speaker. Source: AustinBuddy’s Vintage Black & Tweed Cab Pack."
         }
       ]
     },
@@ -15135,11 +15237,25 @@
       "family": "WRECKER EXPRESS",
       "factory_cabs": [
         {
-          "bank": "Legacy",
-          "from": 108,
-          "to": 108,
-          "name": "4x12 PETRUCCI V30 MIX",
-          "about": "Mesa V30. John Petrucci's Mesa 4x12 cabinet with V30s. \"The Petrucci V30 Mix is pretty dark but that is the way he mics his cabs. It's a two mic blend and neither mic is particularly close to the center of the cab. I compared the Petrucci V30 Mix to some IR's we captured at a previous session and they are very similar.\" [22] Note: it's a dark IR. Compensate by adjusting the amp controls"
+          "bank": "Factory 2",
+          "from": 312,
+          "to": 329,
+          "name": "4x12 1960A 300W",
+          "about": "Based on a Marshall 1960A cab with 300W JBL M-121-8 speakers. Source: Cab Pack 6 - Cabs in the Attic."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 386,
+          "to": 460,
+          "name": "4x12 AX",
+          "about": "Based on a well-worn Marshall 1960AX 4x12 with Greenbacks and V30s. Source: OBOT The Robot Cab Pack."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 512,
+          "to": 515,
+          "name": "4x12 Brit 68 Pinstrp",
+          "about": "Based on a '68 Marshall Pinstripe cab."
         }
       ]
     },
@@ -15173,7 +15289,30 @@
       "family": "WRECKER EXPRESS",
       "original_cab": "Marshall 4x12 (G12-M25)",
       "dynacab": "4x12 Friedman GB",
-      "cab_from": "WRECKER EXPRESS"
+      "cab_from": "WRECKER EXPRESS",
+      "factory_cabs": [
+        {
+          "bank": "Factory 2",
+          "from": 312,
+          "to": 329,
+          "name": "4x12 1960A 300W",
+          "about": "Based on a Marshall 1960A cab with 300W JBL M-121-8 speakers. Source: Cab Pack 6 - Cabs in the Attic."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 386,
+          "to": 460,
+          "name": "4x12 AX",
+          "about": "Based on a well-worn Marshall 1960AX 4x12 with Greenbacks and V30s. Source: OBOT The Robot Cab Pack."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 512,
+          "to": 515,
+          "name": "4x12 Brit 68 Pinstrp",
+          "about": "Based on a '68 Marshall Pinstripe cab."
+        }
+      ]
     },
     {
       "name": "WRECKER LIVERPOOL",
@@ -15208,7 +15347,30 @@
         "tip": "Transparent/Klon-style drives fit Trainwreck-style amps; the guide notes FET Boost can serve as a Klon substitute.",
         "basis": "suggested"
       },
-      "family": "WRECKER LIVERPOOL"
+      "family": "WRECKER LIVERPOOL",
+      "factory_cabs": [
+        {
+          "bank": "Factory 2",
+          "from": 312,
+          "to": 329,
+          "name": "4x12 1960A 300W",
+          "about": "Based on a Marshall 1960A cab with 300W JBL M-121-8 speakers. Source: Cab Pack 6 - Cabs in the Attic."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 386,
+          "to": 460,
+          "name": "4x12 AX",
+          "about": "Based on a well-worn Marshall 1960AX 4x12 with Greenbacks and V30s. Source: OBOT The Robot Cab Pack."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 512,
+          "to": 515,
+          "name": "4x12 Brit 68 Pinstrp",
+          "about": "Based on a '68 Marshall Pinstripe cab."
+        }
+      ]
     },
     {
       "name": "WRECKER LIVERPOOL BRIGHT",
@@ -15240,7 +15402,30 @@
       "family": "WRECKER LIVERPOOL",
       "original_cab": "Marshall 4x12 (G12-M25)",
       "dynacab": "4x12 Friedman GB",
-      "cab_from": "WRECKER LIVERPOOL"
+      "cab_from": "WRECKER LIVERPOOL",
+      "factory_cabs": [
+        {
+          "bank": "Factory 2",
+          "from": 312,
+          "to": 329,
+          "name": "4x12 1960A 300W",
+          "about": "Based on a Marshall 1960A cab with 300W JBL M-121-8 speakers. Source: Cab Pack 6 - Cabs in the Attic."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 386,
+          "to": 460,
+          "name": "4x12 AX",
+          "about": "Based on a well-worn Marshall 1960AX 4x12 with Greenbacks and V30s. Source: OBOT The Robot Cab Pack."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 512,
+          "to": 515,
+          "name": "4x12 Brit 68 Pinstrp",
+          "about": "Based on a '68 Marshall Pinstripe cab."
+        }
+      ]
     },
     {
       "name": "WRECKER ROCKET",
@@ -15274,7 +15459,30 @@
         ],
         "tip": "Transparent/Klon-style drives fit Trainwreck-style amps; the guide notes FET Boost can serve as a Klon substitute.",
         "basis": "suggested"
-      }
+      },
+      "factory_cabs": [
+        {
+          "bank": "Factory 2",
+          "from": 312,
+          "to": 329,
+          "name": "4x12 1960A 300W",
+          "about": "Based on a Marshall 1960A cab with 300W JBL M-121-8 speakers. Source: Cab Pack 6 - Cabs in the Attic."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 386,
+          "to": 460,
+          "name": "4x12 AX",
+          "about": "Based on a well-worn Marshall 1960AX 4x12 with Greenbacks and V30s. Source: OBOT The Robot Cab Pack."
+        },
+        {
+          "bank": "Factory 2",
+          "from": 512,
+          "to": 515,
+          "name": "4x12 Brit 68 Pinstrp",
+          "about": "Based on a '68 Marshall Pinstripe cab."
+        }
+      ]
     },
     {
       "name": "Deluxe Tweed Normal",

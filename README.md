@@ -8,10 +8,12 @@ A small floating window for **Fractal Audio FM9 and Axe-Fx III** that shows the 
 
 Fractal gives its models made-up names, like *Angle Severe* or *Klone Chiron*. AmpLens reads the model from your unit over USB and shows what it's based on, with a photo: the original amp, channel and mode, the original cab, tubes and controls, the real pedal behind each Drive block, and the cab, speaker and mic behind each DynaCab.
 
-- Floats next to FM9-Edit / Axe-Edit III (or any other window).
+- Floats next to FM9-Edit / Axe-Edit III, and can sit against the editor's side, match its height and scale with it, so it looks like part of the editor.
 - Shows Amp 1-2, Drive 1-3 and Cab 1-2 on the FM9 (more on the Axe-Fx III), and NAM Player blocks. Pick which ones with the buttons at the top.
 - Updates when you change preset, scene or channel, and when you change a model in the editor.
 - Covers all 336 amp models, 87 drive models and 66 DynaCabs in the current FM9 firmware.
+- Suggests what to try with each amp: the DynaCab and factory IRs that match its original cab (with the bank and numbers to look for in the cab picker), and drives that pair well with it.
+- Names the IRs of a Cab block in Legacy mode: factory, Legacy and user banks.
 - One click to the model's section on the Fractal Wiki, plus forum, video and photo search.
 
 > **Status: experimental.** Tested on an FM9 with a Mac and with Windows 11, alongside FM9-Edit on both. Axe-Fx III users have reported in too: reports are welcome. Fractal doesn't document how to read model names, so AmpLens uses messages the community worked out (see [How it works](#how-it-works)), and a firmware update could break it. AmpLens only *reads* from your unit: it never changes presets or settings. One catch: see [Scene Revert](#scene-revert) below.
@@ -24,7 +26,7 @@ What's new in each version: see the [changelog](CHANGELOG.md).
 
 Download the latest build from the [Releases](../../releases) page.
 
-Runs on macOS 10.15 (Catalina) or later, and on Windows 10 or 11.
+Runs on macOS 10.15 (Catalina) or later, and on Windows 10 or 11. Catalina support is new: reports are welcome.
 
 The builds aren't signed with an Apple or Microsoft developer certificate, so the first launch shows a warning:
 
@@ -62,12 +64,29 @@ cargo test --workspace
 2. Pick a preset. The window shows the real amp, drives and cab.
 3. The buttons under the preset name choose what to show: amps, drives and cabs, by number. Dimmed numbers aren't in the current preset.
 4. The refresh button (or **Cmd+R**) reads the models again.
-5. The gear opens the settings:
-   - **Ask the unit:** on by default. Turn it off for *listen only*: AmpLens then sends nothing.
-   - **Read on scene / channel changes:** on by default. When a scene switches a block to a channel AmpLens hasn't seen yet in this preset, it asks for that channel's model. Channels it has already seen are shown from memory. See [Scene Revert](#scene-revert).
-   - **Check channel / bypass every:** how often to check (default 1 second).
-   - **MIDI port:** auto-detect, or choose the port by hand.
-   - **Keep window on top**, **Show MIDI log**, and **Demo**, which previews the window without a unit.
+5. The gear opens the settings, in four tabs:
+   - **Unit**
+     - **Ask the unit:** on by default. Turn it off for *listen only*: AmpLens then sends nothing.
+     - **Read on scene / channel changes:** on by default. When a scene switches a block to a channel AmpLens hasn't seen yet in this preset, it asks for that channel's model. Channels it has already seen are shown from memory. See [Scene Revert](#scene-revert).
+     - **Check channel / bypass every:** how often to check (default 1 second).
+     - **MIDI port:** auto-detect, or choose the port by hand.
+   - **Cards:** what each card shows (original cab, suggested DynaCab, factory IRs, tubes, tonestack, controls, drives to try). The rest is under **More**.
+   - **Window:** Keep window on top, Come up with the editor, following the editor's window, Minimize with the editor, and collapsing: see [Next to the editor](#next-to-the-editor).
+   - **Other:** Show MIDI log, **NAM library**, and **Demo**, which previews the window without a unit.
+
+### Next to the editor
+
+AmpLens can follow the FM9-Edit (or FM3-Edit, Axe-Edit III) window: take its height, sit against its right edge (or its left edge if there's no room), and move with it. It only moves when the editor moves or changes size, so moving AmpLens yourself isn't undone.
+
+The editor zooms its whole window when you resize it, and AmpLens can do the same: set the editor to its natural size (the 1:1 button at the top of its window), click **Calibrate** in the settings, and turn on **Scale with the editor**.
+
+With **Come up with the editor** (and Keep window on top off), AmpLens stays above other windows only while you're in the editor or in AmpLens, and goes behind the app you switch to.
+
+With **Minimize with the editor**, AmpLens goes to the Dock (or taskbar) when you minimize the editor, and comes back with it.
+
+The button at the top collapses AmpLens to a thin strip that shows the blocks and the amp's name; click the strip to open it. With **Auto-hide**, it collapses a few seconds after the mouse leaves it and opens when you hover over the strip. With **Open on preset change**, it opens for a few seconds when you change preset.
+
+AmpLens reads only the editor window's position and size, never what's in it, and needs no special permission for that.
 
 ### NAM captures
 
@@ -135,6 +154,8 @@ On a Mac, `Probe FM9.command` records `listen` to `probe-log.txt`.
 - [`data/amps.json`](data/amps.json), [`data/drives.json`](data/drives.json), [`data/cabs.json`](data/cabs.json): what each model is based on, plus cab, tubes and controls.
 - `data/*_types.json`: the unit's lists of model names, in order.
 - [`ui/wiki_amps.json`](ui/wiki_amps.json): each amp's section on the Fractal Wiki *Amp models* page.
+- [`data/factory_cabs.json`](data/factory_cabs.json): the Factory 1, Factory 2 and Legacy cab banks by slot, from the Fractal Wiki's *Cab models* page (made with `tools/import_factory_cabs.py`, which also picks the factory IRs to try for each amp).
+- [`ui/families.json`](ui/families.json): the channels of each real amp, which share a cab and a photo (made with `tools/import_families.py`).
 - `ui/img/`: photos, notes and tips.
 
 Names are matched loosely (case and punctuation don't matter). **Fix or add entries without rebuilding:** in the settings, click *Open data folder* and create `amps.user.json` (or `drives.user.json`, `cabs.user.json`) in the same format. Its entries override or add to the built-in list.
@@ -147,9 +168,12 @@ Names are matched loosely (case and punctuation don't matter). **Fix or add entr
 - Drive data, descriptions and tips from *Yek's Guide to the Fractal Audio Drive Models* by Alexander van Engelen (Yek). Drives added after the guide are from Fractal's firmware release notes and the Fractal forum.
 - "Drives to try" on the amp cards: from a sheet Priyan Perera compiled with Claude from Yek's guides. Pairings taken from the drive guide are marked as such; the rest are suggestions.
 - DynaCab, speaker and mic information from the *FAS Cab Guide V1* (Audio Freqs).
+- Factory and Legacy cab names and descriptions from the Fractal Audio Wiki's *Cab models* page.
+- Which channels belong to the same amp: from Priyan Perera's amp sheet.
 - Wiki links point to the community-maintained [Fractal Audio Wiki](https://wiki.fractalaudio.com).
 - The `0x01 0x10` message format was worked out by the Fractal community, as used in [AxeRecall](https://github.com/kashbi/AxeRecall) and AxeControl. AmpLens is an independent implementation and contains none of their code.
 - Built with [Tauri](https://tauri.app) and [midir](https://github.com/Boddlnagg/midir).
+- The name in the top bar is set in [Audiowide](https://fonts.google.com/specimen/Audiowide) by Astigmatic, under the SIL Open Font License (`ui/fonts/Audiowide-OFL.txt`).
 
 ### About the photos
 

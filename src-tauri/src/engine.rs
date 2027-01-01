@@ -52,6 +52,20 @@ pub struct Settings {
     /// Match the Fractal editor window's height, and sit against its side.
     pub match_editor_height: bool,
     pub dock_to_editor: bool,
+    /// Zoom the content with the editor, from the editor's height at its 1:1 size
+    /// (`editor_ref_height`, 0 = not calibrated) and AmpLens's width at 100% (`base_width`).
+    pub scale_with_editor: bool,
+    pub editor_ref_height: f64,
+    pub base_width: f64,
+    /// When "Keep window on top" is off: stay above other windows while the editor (or AmpLens)
+    /// is the app in front, and go behind the app in front otherwise.
+    pub with_editor: bool,
+    /// Collapse to a thin strip when the mouse leaves; open on hover.
+    pub auto_hide: bool,
+    /// When collapsed, open for a few seconds on a preset change.
+    pub peek_on_preset: bool,
+    /// Minimize AmpLens when the editor is minimized, and bring it back with the editor.
+    pub minimize_with_editor: bool,
 }
 
 pub fn default_card_items() -> Vec<String> {
@@ -79,6 +93,13 @@ impl Default for Settings {
             card_items: default_card_items(),
             match_editor_height: false,
             dock_to_editor: false,
+            scale_with_editor: false,
+            editor_ref_height: 0.0,
+            base_width: 0.0,
+            with_editor: false,
+            auto_hide: false,
+            peek_on_preset: false,
+            minimize_with_editor: false,
         }
     }
 }
