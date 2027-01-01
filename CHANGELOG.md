@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.2-beta.2 (1 January 2027)
+
+### Changed
+- **Photos trimmed to the gear.** Plain margins around amp, drive and cab photos are cut away, so the gear fills the frame. The photos keep their own backgrounds.
+- **Fractal's own models** (FAS amps and drives) show a generic amp head or pedal with the Fractal logo, instead of the small logo alone, so their cards keep the same proportions as the others.
+- **Looks closer to FM9-Edit.** Graphite panels, black value fields, square corners, the channel shown as A B C D with the active one lit, and block colours closer to the editor's (amp gold, drive red, cab grey), in the editor's own greys.
+- **Channels of the same amp go together** (thanks to Priyan Perera). The Fractal wiki often lists the cab only for one channel of an amp; now every channel shows it, with a note saying which channel it came from. All channels of an amp also share one photo, and a photo you give one channel shows on all of them. The groups come from Priyan's amp sheet.
+- **Block buttons look like FM9-Edit's blocks** (thanks to Priyan Perera): amp, drive and cab in the editor's colours, with a light frame and the editor's icons. The block that's showing is lit yellow, like the selected scene.
+- **Choose what the cards show** (Settings > Cards): the original cab, the suggested DynaCab, tubes, tonestack, controls and drives to try can each go on the card or under More. Settings is now split into Unit, Cards and Other.
+- **Legacy IR cabs are named.** A Cab block in Legacy mode now shows each IR's name, its bank and number (as in the editor's cab picker) and what the real cab is, for the Factory 1, Factory 2 and Legacy banks (from the Fractal wiki's cab list). User IRs show their bank and number.
+- **Factory IRs to try.** Amp cards suggest factory and Legacy IRs that match the amp's original cab (by size, brand, speakers and name), with the bank and numbers to look for in the editor's cab picker. Click to copy the name; all suggestions are under More. Made by tools/import_factory_cabs.py from the Fractal wiki's cab list.
+- **Follows the editor's window** (Settings > Other, both off by default): match the height of the FM9-Edit, FM3-Edit or Axe-Edit III window, and stick to its side. AmpLens follows when the editor moves or changes size.
+- **Merging your photos** ("Merge my photos.command") now also moves each merged photo into AmpLens's photos/Merged folder, so the project's copy shows. Nothing is deleted.
+
+### Fixed
+- **Opens on macOS Catalina (10.15).** The 0.3.2-beta.1 test build stopped at launch there ("Library not loaded: UniformTypeIdentifiers", a part of macOS that arrived in macOS 11).
+- **A unit switched on after AmpLens opened is now found on a Mac.** Before, AmpLens could keep saying no unit was connected until it was restarted.
+
 ## 0.3.2-beta.1 (1 January 2027)
 
 ### Changed

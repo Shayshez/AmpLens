@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FM9 Cab Scan (for AmpLens)</title>
+<style>
+  :root { --bg:#2a2a2a; --panel:#191919; --line:#3a3a3a; --text:#e6e6e6; --muted:#888; --accent:#f2c123; --ok:#5fbf77; --bad:#e0574a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { font-size: 21px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .card { background: var(--panel); border: 1px solid #111; border-radius: 4px; padding: 14px 16px; margin-bottom: 12px; }
+  .card h2 { font-size: 15px; margin: 0 0 8px; }
+  button { font: inherit; background: linear-gradient(#3a3a3a,#2c2c2c); color: var(--text); border: 1px solid #4f4f4f; border-radius: 3px; padding: 6px 14px; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: linear-gradient(#f5cc45,#d9a91c); color: #1a1405; border-color: #b88e12; font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .status { margin-top: 8px; color: var(--muted); }
+  .status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
+  ol { margin: 6px 0 0 18px; padding: 0; } li { margin: 3px 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 12.5px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 3px 6px; text-align: left; font-variant-numeric: tabular-nums; }
+  th { color: var(--muted); font-weight: 600; }
+  tr.hit td { color: var(--accent); }
+  pre { background: #000; border: 1px solid var(--line); border-radius: 3px; padding: 8px; font: 11px/1.4 ui-monospace, Menlo, monospace; color: #b9c0c8; height: 160px; overflow: auto; margin: 8px 0 0; }
+  .note { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>FM9 Cab Scan</h1>
+  <p class="sub">Finds where the FM9 keeps the bank and number of a Legacy / factory cab, so AmpLens can show its name. Use Chrome. The page only asks the unit read-only questions; each one can make a tiny click in the sound, so turn the volume down.</p>
+
+  <div class="card">
+    <h2>1. Connect</h2>
+    <div class="row"><button id="start" class="primary">Start</button></div>
+    <div id="status" class="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Scan A</h2>
+    <p class="note">In FM9-Edit, in a preset with a Cab block (Cab 1), set the cab type to <b>Legacy</b> and choose:</p>
+    <ol>
+      <li>Cab 1: bank <b>Factory 2</b>, number <b>201</b> (4x10 Bassguy 160 B)</li>
+      <li>Cab 2: bank <b>Legacy</b>, number <b>58</b> (4x12 TV MIX C1 (ML))</li>
+    </ol>
+    <div class="row" style="margin-top:8px"><button id="scanA" disabled>Scan A</button><span id="stA" class="status"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Scan B</h2>
+    <p class="note">Now change only these, then scan again:</p>
+    <ol>
+      <li>Cab 1: bank <b>Factory 1</b>, number <b>7</b></li>
+      <li>Cab 2: bank <b>Legacy</b>, number <b>101</b></li>
+    </ol>
+    <div class="row" style="margin-top:8px"><button id="scanB" disabled>Scan B</button><span id="stB" class="status"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>4. Result</h2>
+    <p class="note">Settings that changed between the two scans (highlighted: values that look like the numbers you picked). Click Copy and paste it to Claude.</p>
+    <div class="row"><button id="copy" disabled>Copy everything</button><span id="count" class="note"></span></div>
+    <table id="diff"></table>
+    <pre id="live"></pre>
+  </div>
+</main>
+
+<script>
+const CAB_BLOCK = 62, LAST_PARAM = 200;
+const $ = (id) => document.getElementById(id);
+const lines = [];
+let access = null, out = null, deviceId = 0x12, waiter = null;
+const scans = { A: null, B: null };
+
+const hex = (b) => Array.from(b, (x) => x.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+function log(s) { lines.push(s); const p = $("live"); p.textContent = lines.slice(-300).join("\n"); p.scrollTop = p.scrollHeight; $("copy").disabled = false; }
+function status(el, t, k) { el.textContent = t; el.className = "status" + (k ? " " + k : ""); }
+
+const split14 = (v) => [v & 0x7F, (v >> 7) & 0x7F];
+const join14 = (lo, hi) => (lo & 0x7F) | ((hi & 0x7F) << 7);
+function frame(func, data) {
+  const body = [0xF0, 0x00, 0x01, 0x74, deviceId, func, ...data];
+  return [...body, body.reduce((a, b) => a ^ b, 0) & 0x7F, 0xF7];
+}
+function unpack7(septets) {
+  const o = []; let acc = 0, bits = 0;
+  outer: for (const s of septets) {
+    acc = (acc << 7) | (s & 0x7F); bits += 7;
+    while (bits >= 8) { bits -= 8; const byte = (acc >> bits) & 0xFF; if (byte === 0) break outer; o.push(byte); }
+    acc &= (1 << bits) - 1;
+  }
+  return o.map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : " ")).join("").trim();
+}
+function decode(f) {
+  const d = f.slice(6, -2);
+  let raw = 0;
+  for (let i = 0; i < 5; i++) raw |= (d[6 + i] & 0x7F) << (7 * i);
+  raw >>>= 0;
+  const fl = new Float32Array(new Uint32Array([raw]).buffer)[0];
+  const t15 = unpack7(d.slice(15)), t11 = unpack7(d.slice(11));
+  return { raw, float: fl, text: /[A-Za-z0-9]/.test(t15) ? t15 : t11 };
+}
+
+function ask(param) {
+  return new Promise((resolve) => {
+    const t = setTimeout(() => { waiter = null; resolve(null); }, 400);
+    waiter = (d) => {
+      if (d[5] === 0x01 && d[6] === 0x10 && join14(d[8], d[9]) === CAB_BLOCK && join14(d[10], d[11]) === param) {
+        clearTimeout(t); waiter = null; resolve(decode(d));
+      }
+    };
+    out.send(frame(0x01, [0x10, 0x00, ...split14(CAB_BLOCK), ...split14(param)]));
+  });
+}
+
+async function scan(name) {
+  const st = $("st" + name);
+  $("scanA").disabled = $("scanB").disabled = true;
+  const res = {};
+  log(`### SCAN ${name}`);
+  for (let p = 0; p <= LAST_PARAM; p++) {
+    st.textContent = `Setting ${p} of ${LAST_PARAM}...`;
+    const r = await ask(p);
+    res[p] = r;
+    log(`${name} p${p}: ${r ? `raw=${r.raw} float=${r.float.toPrecision(6)} text=${JSON.stringify(r.text)}` : "no answer"}`);
+  }
+  scans[name] = res;
+  const n = Object.values(res).filter(Boolean).length;
+  status(st, n ? `Done: ${n} settings answered.` : "No answers. Is the preset's Cab block Cab 1, and the unit connected?", n ? "ok" : "bad");
+  $("scanA").disabled = $("scanB").disabled = false;
+  showDiff();
+}
+
+function show(r) { return r ? `${r.text || "—"} (raw ${r.raw < 100000 ? r.raw : r.float.toPrecision(5)})` : "no answer"; }
+function showDiff() {
+  const a = scans.A, b = scans.B, tbl = $("diff");
+  if (!a || !b) return;
+  const wanted = /^(201|200|58|57|7|6|101|100)$/;
+  let html = "<tr><th>Setting</th><th>Scan A</th><th>Scan B</th></tr>", n = 0;
+  for (let p = 0; p <= LAST_PARAM; p++) {
+    const x = a[p], y = b[p];
+    if (JSON.stringify(x) === JSON.stringify(y)) continue;
+    n++;
+    const hit = [x, y].some((r) => r && (wanted.test(String(r.raw)) || wanted.test(r.text) || /bassguy|tv mix/i.test(r.text)));
+    html += `<tr class="${hit ? "hit" : ""}"><td>${p}</td><td>${show(x)}</td><td>${show(y)}</td></tr>`;
+    log(`DIFF p${p}: A ${show(x)} | B ${show(y)}`);
+  }
+  tbl.innerHTML = n ? html : "<tr><td>Nothing changed between the scans. Did the cab settings change before Scan B?</td></tr>";
+  $("count").textContent = `${n} setting${n === 1 ? "" : "s"} changed`;
+}
+
+$("start").onclick = async () => {
+  if (!navigator.requestMIDIAccess) { status($("status"), "Please open this page in Chrome.", "bad"); return; }
+  try { access = await navigator.requestMIDIAccess({ sysex: true }); }
+  catch (e) { status($("status"), "MIDI access was blocked: " + e.message, "bad"); return; }
+  const isF = (n) => /fractal|fm9|fm3|axe/i.test(n || "");
+  out = [...access.outputs.values()].find((o) => isF(o.name));
+  for (const i of access.inputs.values()) {
+    if (!isF(i.name)) continue;
+    i.onmidimessage = (e) => {
+      const d = e.data;
+      if (d[0] !== 0xF0 || d[1] !== 0x00 || d[2] !== 0x01 || d[3] !== 0x74) return;
+      deviceId = d[4];
+      if (waiter) waiter(d);
+    };
+  }
+  if (!out) { status($("status"), "No Fractal unit found. Check the USB cable and that the FM9 is on, then reload.", "bad"); return; }
+  log(`# FM9 Cab Scan ${new Date().toISOString()} · ${navigator.userAgent}`);
+  log(`# Output: ${out.name}`);
+  status($("status"), "Connected to " + out.name + ".", "ok");
+  $("start").disabled = true;
+  $("scanA").disabled = $("scanB").disabled = false;
+};
+$("scanA").onclick = () => scan("A");
+$("scanB").onclick = () => scan("B");
+$("copy").onclick = async () => {
+  await navigator.clipboard.writeText(lines.join("\n"));
+  $("copy").textContent = "Copied";
+  setTimeout(() => ($("copy").textContent = "Copy everything"), 1500);
+};
+</script>
+</body>
+</html>

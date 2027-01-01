@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AmpLens</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme-fm.css">
 </head>
 <body>
   <header>
@@ -65,7 +66,13 @@
   <div id="settings" class="settings hidden">
     <div class="settings-card">
       <h2>Settings</h2>
+      <div class="s-tabs" role="tablist">
+        <button class="s-tab on" data-tab="unit">Unit</button>
+        <button class="s-tab" data-tab="cards">Cards</button>
+        <button class="s-tab" data-tab="other">Other</button>
+      </div>
 
+      <div class="s-page" data-page="unit">
       <label class="row">
         <span>Ask the unit
           <small>Models are read when a preset loads, or with Refresh (Cmd+R). Model changes made in the editor are picked up without asking. Off = listen only: AmpLens sends nothing.</small>
@@ -101,8 +108,27 @@
         <span>MIDI port</span>
         <select id="s-port"></select>
       </label>
+      </div>
 
+      <div class="s-page hidden" data-page="cards">
+        <p class="s-intro">What each card shows. The rest is under More.</p>
+        <div id="s-cards"></div>
+      </div>
+
+      <div class="s-page hidden" data-page="other">
       <label class="row"><span>Keep window on top</span><input type="checkbox" id="s-top"></label>
+      <label class="row">
+        <span>Match the editor's height
+          <small>AmpLens takes the height of the FM9-Edit (or FM3-Edit, Axe-Edit III) window and lines up with its top. It follows when you move or resize the editor.</small>
+        </span>
+        <input type="checkbox" id="s-fit">
+      </label>
+      <label class="row">
+        <span>Stick to the editor's side
+          <small>AmpLens sits against the right edge of the editor's window (the left edge if there's no room), and moves with it.</small>
+        </span>
+        <input type="checkbox" id="s-dock">
+      </label>
       <label class="row"><span>Show MIDI log</span><input type="checkbox" id="s-log"></label>
       <div class="row nam-lib">
         <span>NAM library
@@ -119,6 +145,8 @@
       <label class="row"><span>Demo when no unit is connected</span><input type="checkbox" id="s-demo"></label>
 
       <button id="s-folder" class="wide-btn">Open data folder (amps.user.json)</button>
+      </div>
+
       <button id="s-close" class="wide-btn primary">Done</button>
     </div>
   </div>

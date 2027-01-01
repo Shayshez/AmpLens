@@ -15,3 +15,10 @@ amp-test.txt
 tools/*.zip
 *-recording*.txt
 /recordings/
+
+# Originals of the bundled photos (before the cutouts)
+/photo-originals/
+img-export.zip
+tools/photo-review.html
+AmpLens-*.zip
+tools/.mtimes.json

@@ -12,14 +12,14 @@ const logLines = [];
 
 // Optional private packs: ui/img/amps/ and ui/img/drives/ each with index.json
 // (model key -> photo file) and notes.json (model key -> notes/tips/videos/links);
-// ui/img/amps/fas.jpg is the logo for Fractal's own models.
+// Fractal's own models use ui/img/amps/fas-amp.webp and ui/img/drives/fas-pedal.webp.
 const packs = {
   amp: { base: "img/amps/", photos: {}, notes: {}, source: "Essential Amplifier Library Guide (Audio Freqs)" },
   drive: { base: "img/drives/", photos: {}, notes: {}, source: "Yek's Guide to the Fractal Audio Drive Models" },
   cab: { base: "img/cabs/", photos: {}, notes: {}, speakers: {}, mics: {}, source: "FAS Cab Guide (Audio Freqs)" },
 };
-let hasFasLogo = false;
 let wikiAmps = { page: "", anchors: {} }; // direct links to each amp's section on the Fractal Wiki
+const families = new Map(); // amp model key -> names of all channels of the same real amp
 
 function wikiUrl(kind, model) {
   const id = kind === "amp" && wikiAmps.anchors[nameKey(model)];
@@ -32,22 +32,54 @@ const expanded = new Set();   // "kind:key" with the More panel open
 let hoveredKey = null;        // model under the mouse (paste target)
 let selectedKey = null;
 
-// Shown on the card as small facts; the rest goes into More.
-const FACTS = {
-  // These describe the real amp. The DynaCab is a suggestion, not the cab in the preset.
-  amp: [["original_cab", "Original cab"], ["dynacab", "Try DynaCab", "hint"], ["power_tubes", "Power"], ["preamp_tubes", "Preamp"]],
-  drive: [],
+// What a card can show. Settings > Cards picks which go on the card; the rest goes under More.
+// [field, label on the card, label in Settings, style]. These describe the real amp; the
+// DynaCab is a suggestion, not the cab in the preset.
+const CARD_ITEMS = {
+  amp: [
+    ["original_cab", "Original cab", "Original cab"],
+    ["dynacab", "Try DynaCab", "Suggested DynaCab", "hint"],
+    ["factory_cabs", "Factory IRs", "Factory IRs to try", "hint"],
+    ["power_tubes", "Power", "Power tubes"],
+    ["preamp_tubes", "Preamp", "Preamp tubes"],
+    ["tonestack", "Tonestack", "Tonestack"],
+    ["controls", "Controls", "Controls"],
+    ["drive_pairs", "Drives to try", "Drives to try"],
+  ],
+  drive: [["controls", "Controls", "Controls"]],
 };
-const DETAILS = {
-  amp: [["controls", "Controls"], ["tonestack", "Tonestack"]],
-  drive: [["controls", "Controls"]],
+// Small icons in place of the labels on the card; each fact's tooltip names it.
+const FACT_ICONS = {
+  original_cab: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/></svg>',
+  dynacab: '<svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="11" height="16" rx="1.6"/><circle cx="8" cy="12" r="3.3"/><path d="M15.5 12h3.5"/><rect x="19" y="9.5" width="2.8" height="5" rx="1.2"/></svg>',
+  power_tubes: '<svg viewBox="0 0 24 24"><path d="M8 17V9a4 4 0 0 1 8 0v8"/><path d="M7 17h10v2.5H7z"/><path d="M10 11v4M14 11v4M10 11h4"/><path d="M9 19.5V22M12 19.5V22M15 19.5V22"/></svg>',
+  preamp_tubes: '<svg viewBox="0 0 24 24"><path d="M9.5 16V8a2.5 2.5 0 0 1 5 0v8"/><path d="M9 16h6v2.5H9z"/><path d="M12 9.5v4"/><path d="M10.5 18.5V21M13.5 18.5V21"/></svg>',
+  tonestack: '<svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><path d="M4 14h4M10 8h4M16 12h4"/></svg>',
+  factory_cabs: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6 12h2l1.5-4 2 8 2-6 1.5 2H18"/></svg>',
+  controls: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="6"/><path d="M12 13.5V9"/><path d="M12 3.5v1.8M4.6 7.2l1.5 1.1M19.4 7.2l-1.5 1.1"/></svg>',
 };
+const FACT_TIPS = {
+  original_cab: "Original cab: the cab used with the real amp",
+  dynacab: "Suggested DynaCab: the DynaCab that best matches this amp's original cab. Your preset may use a different cab.",
+  power_tubes: "Power tubes",
+  preamp_tubes: "Preamp tubes",
+  tonestack: "Tonestack: before (PRE) or after (POST) the preamp",
+  controls: "Front-panel controls of the real amp",
+  factory_cabs: "Factory IRs to try (Legacy mode in the Cab block): bank and numbers in the editor's cab picker. " +
+    "Matched from the Fractal wiki's cab list by size, brand, speakers and name. Click to copy the name.",
+};
+/** "Factory 2 #195-205 · 4x10 Bassguy" */
+const irLabel = (c) => `${c.bank} #${c.from}${c.to > c.from ? "\u2013" + c.to : ""} \u00b7 ${c.name}`;
+const DEFAULT_CARD_ITEMS = ["amp.original_cab", "amp.dynacab", "amp.factory_cabs", "amp.power_tubes", "amp.preamp_tubes", "amp.drive_pairs"];
+const onCard = (kind, field) => ((settings && settings.card_items) || DEFAULT_CARD_ITEMS).includes(`${kind}.${field}`);
 
+// Block icons drawn after FM9-Edit's grid blocks: three knobs for a drive, a panel of jacks for
+// an amp, a speaker for a cab.
 const ICONS = {
-  amp: '<svg viewBox="0 0 24 24"><path d="M9 7V5.5h6V7"/><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M3 12.5h18"/><circle cx="7" cy="15.3" r=".9"/><circle cx="10.5" cy="15.3" r=".9"/><circle cx="14" cy="15.3" r=".9"/></svg>',
-  drive: '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.2"/><circle cx="9.5" cy="7.3" r="1.3"/><circle cx="14.5" cy="7.3" r="1.3"/><circle cx="12" cy="15.5" r="2.4"/></svg>',
-  nam: '<svg viewBox="0 0 24 24"><circle cx="5" cy="7" r="1.8"/><circle cx="5" cy="17" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="12" r="1.8"/><path d="M6.6 7.6 10.4 11M6.6 16.4l3.8-3.4M6.8 6.6l3.4-1.2M6.8 17.4l3.4 1.2M13.8 12h3.4M13.6 6l3.8 5M13.6 18l3.8-5"/></svg>',
-  cab: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/></svg>',
+  amp: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="5.6" cy="9.2" r="1"/><circle cx="8.4" cy="9.2" r="1"/><circle cx="11.6" cy="9.2" r="1"/><circle cx="14.2" cy="9.2" r="1"/><circle cx="16.8" cy="9.2" r="1"/><circle cx="19.2" cy="9.2" r="1"/></g><path d="M5 14.5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".55"/></svg>',
+  drive: '<svg viewBox="0 0 24 24"><g fill="#0e0e0e" stroke="currentColor" stroke-width=".9" stroke-opacity=".45"><circle cx="5" cy="12" r="3.7"/><circle cx="12" cy="12" r="3.7"/><circle cx="19" cy="12" r="3.7"/></g><g stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M5 12 3.4 14.2"/><path d="M12 12V9"/><path d="m19 12 1.6 2.2"/></g></svg>',
+  nam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="5" cy="7" r="1.8"/><circle cx="5" cy="17" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="12" r="1.8"/><path d="M6.6 7.6 10.4 11M6.6 16.4l3.8-3.4M6.8 6.6l3.4-1.2M6.8 17.4l3.4 1.2M13.8 12h3.4M13.6 6l3.8 5M13.6 18l3.8-5"/></svg>',
+  cab: '<svg viewBox="0 0 24 24"><defs><radialGradient id="spk" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#5a5a5a"/><stop offset=".35" stop-color="#1c1c1c"/><stop offset="1" stop-color="#050505"/></radialGradient></defs><circle cx="12" cy="12" r="8.6" fill="url(#spk)" stroke="currentColor" stroke-width=".9" stroke-opacity=".45"/></svg>',
 };
 
 function el(tag, cls, text) {
@@ -112,12 +144,21 @@ function photoFor(kind, model, info) {
   const user = userPhotos.get(key);
   if (user === "none") return null;
   if (user) return { src: user, user: true };
+  // Channels of one real amp share a photo: use one you gave another channel.
+  if (kind === "amp") {
+    for (const n of families.get(key) || []) {
+      const u = userPhotos.get(nameKey(n));
+      if (u && u !== "none") return { src: u, user: true };
+    }
+  }
   if (kind === "nam") {
     const img = info && info.image && namImages.get(info.image);
     return img ? { src: img } : null;
   }
   if (info && info.image) return { src: info.image.startsWith("https://") ? info.image : packs[kind].base + info.image };
-  if (kind !== "cab" && isFas(model) && hasFasLogo) return { src: "img/amps/fas.jpg", logo: true };
+  // Fractal's own models: a generic amp head or pedal carrying the Fractal logo.
+  if (kind === "amp" && isFas(model)) return { src: "img/amps/fas-amp.webp" };
+  if (kind === "drive" && isFas(model)) return { src: "img/drives/fas-pedal.webp" };
   const pack = packs[kind];
   const file = pack.photos[key] || (info && pack.photos[nameKey(info.name)]);
   return file ? { src: pack.base + file } : null;
@@ -295,8 +336,9 @@ function morePanel(kind, model, info, mic) {
   const box = el("div", "more");
   if (info) {
     const dl = el("dl");
-    for (const [k, label] of DETAILS[kind] || []) {
-      if (info[k]) dl.append(el("dt", null, label), el("dd", null, info[k]));
+    for (const [k, , label] of CARD_ITEMS[kind] || []) {
+      if (k === "drive_pairs" || k === "factory_cabs" || onCard(kind, k) || !info[k]) continue;
+      dl.append(el("dt", null, label), el("dd", null, info[k]));
     }
     if (dl.children.length) box.append(dl);
   }
@@ -322,11 +364,17 @@ function morePanel(kind, model, info, mic) {
     box.append(ul);
   };
   if (kind === "cab" && info && info.used_with) section("Paired in the guide with", [info.used_with]);
+  if (kind === "amp" && info && info.factory_cabs && info.factory_cabs.length) {
+    section("Factory IRs to try", info.factory_cabs.map((c) => irLabel(c) + (c.about ? ` (${c.about.replace(/\s*Source:.*$/, "")})` : "")));
+  }
   if (kind === "amp" && info && info.drive_pairs) {
     const p = info.drive_pairs;
-    const rest = [...(p.main || []), ...(p.also || [])].slice(PAIRS_SHOWN).map((d) => d.type);
+    const all = [...(p.main || []), ...(p.also || [])].map((d) => d.type);
+    const shown = onCard("amp", "drive_pairs");
+    const rest = shown ? all.slice(PAIRS_SHOWN) : all;
     const tip = (p.tip || "").replace(/^Guide:\s*/i, "");
-    section("Drive tip", [tip, rest.length ? "Also: " + rest.join(", ") : ""].filter(Boolean));
+    const lead = shown ? "Also: " : p.basis === "guide" ? "From Yek's guide: " : "Suggested: ";
+    section(shown ? "Drive tip" : "Drives to try", [rest.length ? lead + rest.join(", ") : "", tip].filter(Boolean));
   }
   const micInfo = kind === "cab" && mic && packs.cab.mics[mic];
   if (micInfo) {
@@ -375,11 +423,20 @@ function moreToggle(card, kind, model, info, mic) {
 
 // ---------- cards ----------
 
+/** The block's channel: "A B C D" with the active one lit (one letter if it isn't A-D). */
+function channelBadge(ch) {
+  if (!/^[A-D]$/.test(ch)) return el("span", "chan", ch);
+  const box = el("span", "chan chans");
+  box.title = `Channel ${ch}`;
+  for (const c of "ABCD") box.append(el("i", c === ch ? "on" : "", c));
+  return box;
+}
+
 function cardHead(slot, card) {
   const head = el("div", "card-head");
   const left = el("div", "card-label");
   left.append(el("span", "slot", slot.label));
-  if (slot.channel && slot.present !== false) left.append(el("span", "chan", slot.channel));
+  if (slot.channel && slot.present !== false) left.append(channelBadge(slot.channel));
   head.append(left);
   if (slot.present === false) {
     card.classList.add("absent");
@@ -408,7 +465,8 @@ function titleBlock(kind, model, info) {
   }
   if (info) {
     box.append(el("div", "real", info.based_on || model));
-    const sub = el("div", "model", model);
+    const sub = el("div", "model");
+    sub.append(el("span", "model-name", model));
     if (kind === "amp") sub.append(linkEl("Wiki", () => openUrl(wikiUrl(kind, model)), "wiki-link"));
     if (info.derived) {
       const t = el("span", "tag", "unverified");
@@ -438,20 +496,47 @@ function renderModelCard(slot) {
     return card;
   }
   loadUserPhoto(slot.model);
+  if (kind === "amp") for (const n of families.get(nameKey(slot.model)) || []) loadUserPhoto(n);
   const info = slot.info;
   card.append(photoFrame(kind, slot.model, info, "hero"));
   card.append(titleBlock(kind, slot.model, info));
   if (info) {
     const facts = el("div", "facts");
-    for (const [k, label, style] of FACTS[kind] || []) {
-      if (!info[k]) continue;
+    for (const [k, label, , style] of CARD_ITEMS[kind] || []) {
+      if (k === "drive_pairs" || !info[k] || !onCard(kind, k)) continue;
+      if (k === "factory_cabs") {
+        // The best match on the card; all of them under More.
+        const c = info[k][0];
+        if (!c) continue;
+        const f = el("div", "fact hint ir");
+        f.title = `${FACT_TIPS[k]}\n\n${c.about || ""}` + (info[k].length > 1 ? `\n\n${info[k].length - 1} more under More.` : "");
+        const ic = el("span", "ficon");
+        ic.innerHTML = FACT_ICONS[k];
+        f.append(ic, document.createTextNode(irLabel(c)));
+        f.onclick = async () => {
+          try { await navigator.clipboard.writeText(c.name); toast("Copied: " + c.name); } catch (_) { /* ignore */ }
+        };
+        facts.append(f);
+        continue;
+      }
       const f = el("div", style ? `fact ${style}` : "fact");
-      if (style === "hint") f.title = "The DynaCab that best matches this amp's original cab. Your preset may use a different cab.";
-      f.append(el("span", null, label), document.createTextNode(info[k]));
+      f.title = FACT_TIPS[k] || label;
+      if (info.cab_from && (k === "original_cab" || k === "dynacab")) {
+        f.title += `\nFrom ${info.cab_from}, another channel of the same amp (the Fractal wiki lists the cab once).`;
+      }
+      if (FACT_ICONS[k]) {
+        const ic = el("span", "ficon");
+        ic.innerHTML = FACT_ICONS[k];
+        ic.setAttribute("aria-label", label);
+        f.append(ic);
+      } else {
+        f.append(el("span", null, label));
+      }
+      f.append(document.createTextNode(info[k]));
       facts.append(f);
     }
     if (facts.children.length) card.append(facts);
-    if (kind === "amp" && info.drive_pairs) card.append(drivePairs(info.drive_pairs));
+    if (kind === "amp" && info.drive_pairs && onCard("amp", "drive_pairs")) card.append(drivePairs(info.drive_pairs));
   }
   moreToggle(card, kind, slot.model, info);
   makeDropTarget(card, slot.model);
@@ -488,10 +573,6 @@ function renderCabCard(slot) {
   cardHead(slot, card);
   if (slot.present === false) return card;
   if (slot.stale) return staleNote(slot, card);
-  if (slot.mode === "LEGACY") {
-    card.append(el("div", "waiting", "Legacy IR mode: the unit doesn't send IR names."));
-    return card;
-  }
   const parts = (slot.parts || []).filter((p) => p.model);
   if (!parts.length) {
     card.append(el("div", "waiting", "Waiting for the unit..."));
@@ -506,6 +587,12 @@ function renderCabCard(slot) {
     if (parts.length > 1) text.append(el("div", "cab-slot", "Slot " + (i + 1)));
     text.append(el("div", "real", isUnlearned(p.model) ? `Unknown cab (${p.model.slice(5)})` : p.model));
     if (isUnlearned(p.model)) text.append(el("div", "cab-desc", UNLEARNED_HELP));
+    // Legacy IR mode: where it sits in the unit's banks, as the editor's cab picker shows it.
+    if (p.number && p.bank) {
+      const where = el("div", "cab-where", `${(p.info && p.info.bank) || p.bank} #${p.number}` + (p.info && p.info.by ? ` · ${p.info.by}` : ""));
+      where.title = "Bank and number in the editor's cab picker";
+      text.append(where);
+    }
     if (p.info && p.info.based_on) text.append(el("div", "cab-desc", p.info.based_on));
     const media = el("div", "cab-media");
     const spk = packs.cab.speakers[nameKey(p.model)];
@@ -626,7 +713,8 @@ function renderNamCard(slot) {
   const title = el("div", "title");
   const gear = namGear(info);
   title.append(el("div", "real", gear || (info && info.pack) || slot.model));
-  const sub = el("div", "model", info ? slot.model : "");
+  const sub = el("div", "model");
+  if (info) sub.append(el("span", "model-name", slot.model));
   if (!info && namFolderCount === 0) {
     sub.append(linkEl("Set up your NAM library", openSettings, "setup-link"));
   } else if (!info) {
@@ -934,8 +1022,40 @@ async function openSettings() {
   $("s-top").checked = settings.always_on_top;
   $("s-log").checked = settings.log;
   $("s-demo").checked = settings.demo;
+  $("s-fit").checked = !!settings.match_editor_height;
+  $("s-dock").checked = !!settings.dock_to_editor;
+  renderCardSettings();
   await refreshNamStatus();
   $("settings").classList.remove("hidden");
+}
+
+/** Settings > Cards: a checkbox for each thing a card can show. */
+function renderCardSettings() {
+  const box = $("s-cards");
+  box.replaceChildren();
+  for (const [kind, title] of [["amp", "Amp cards"], ["drive", "Drive cards"]]) {
+    box.append(el("h3", "s-group", title));
+    for (const [field, , label] of CARD_ITEMS[kind]) {
+      const row = el("label", "row");
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = onCard(kind, field);
+      cb.onchange = async () => {
+        const items = new Set((settings.card_items || DEFAULT_CARD_ITEMS));
+        cb.checked ? items.add(`${kind}.${field}`) : items.delete(`${kind}.${field}`);
+        settings.card_items = [...items];
+        await invoke("set_settings", { settings });
+        redraw();
+      };
+      row.append(el("span", null, label), cb);
+      box.append(row);
+    }
+  }
+}
+
+function showSettingsTab(tab) {
+  for (const b of document.querySelectorAll(".s-tab")) b.classList.toggle("on", b.dataset.tab === tab);
+  for (const p of document.querySelectorAll(".s-page")) p.classList.toggle("hidden", p.dataset.page !== tab);
 }
 
 let namFolderCount = null; // null until known
@@ -975,6 +1095,8 @@ async function saveSettings() {
     always_on_top: $("s-top").checked,
     log: $("s-log").checked,
     demo: $("s-demo").checked,
+    match_editor_height: $("s-fit").checked,
+    dock_to_editor: $("s-dock").checked,
   };
   await invoke("set_settings", { settings });
   $("log").classList.toggle("hidden", !settings.log);
@@ -996,14 +1118,10 @@ async function loadPacks() {
   }
   const w = await fetchJson("wiki_amps.json");
   if (w && w.anchors) wikiAmps = w;
+  const fam = await fetchJson("families.json");
+  for (const names of Object.values((fam && fam.families) || {})) for (const n of names) families.set(nameKey(n), names);
   packs.cab.speakers = await fetchJson("img/cabs/speakers.json");
   packs.cab.mics = await fetchJson("img/cabs/mics.json");
-  hasFasLogo = await new Promise((res) => {
-    const img = new Image();
-    img.onload = () => res(true);
-    img.onerror = () => res(false);
-    img.src = "img/amps/fas.jpg";
-  });
 }
 
 async function init() {
@@ -1014,7 +1132,8 @@ async function init() {
   $("g-search").addEventListener("input", renderGallery);
   for (const b of document.querySelectorAll(".g-tab")) b.onclick = () => switchGallery(b.dataset.kind);
   $("s-close").onclick = () => $("settings").classList.add("hidden");
-  for (const id of ["s-poll", "s-chan", "s-fx", "s-status", "s-port", "s-top", "s-log", "s-demo"]) {
+  for (const b of document.querySelectorAll(".s-tab")) b.onclick = () => showSettingsTab(b.dataset.tab);
+  for (const id of ["s-poll", "s-chan", "s-fx", "s-status", "s-port", "s-top", "s-log", "s-demo", "s-fit", "s-dock"]) {
     $(id).addEventListener("change", saveSettings);
   }
   $("s-folder").onclick = () => invoke("open_data_folder");

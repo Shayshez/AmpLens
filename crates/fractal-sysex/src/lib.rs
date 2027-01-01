@@ -35,6 +35,10 @@ pub const CAB_BLOCKS: [u16; 4] = [62, 63, 64, 65];
 pub const PARAM_CAB_MODE: u16 = 31;
 pub const PARAM_CAB_DYNA: [u16; 2] = [85, 86];
 pub const PARAM_CAB_MIC: [u16; 2] = [89, 90];
+/// Legacy IR mode: each slot's bank ("FACTORY 1", "FACTORY 2", "LEGACY", ...) and number,
+/// counted from 0 (the editor shows number + 1). Found with an FM9 scan, Jan 2027.
+pub const PARAM_CAB_IR_BANK: [u16; 2] = [0, 1];
+pub const PARAM_CAB_IR_NUM: [u16; 2] = [4, 5];
 /// NAM Player blocks. 207 was seen as "NAM Player 2" on an FM9; 206 is assumed to be Player 1.
 pub const NAM_BLOCKS: [u16; 2] = [206, 207];
 /// NAM Player: the capture loaded in the active channel. The display text is the

@@ -6,6 +6,12 @@ AmpLens keeps your own photos in its app data folder, outside the project. This 
 copies the ones that are new or changed since the last merge into ui/img/{amps,drives,cabs}/
 as u_<KEY>.jpg (600 px on the long side), and points that folder's index.json at them.
 
+A photo for one channel of an amp goes to all its channels (see tools/import_families.py).
+
+Once a photo is in the project, its copy in the app data folder moves to photos/Merged, so
+AmpLens shows the project's version (the bundled photos are cut out and trimmed; your own
+copy would cover that). Nothing is deleted.
+
 Run it with "Merge my photos.command" in the project folder, then commit.
 """
 
@@ -79,9 +85,32 @@ def main():
         return 1
 
     keys = known_keys()
+    # Channels of one real amp share a photo (data/amps.json "family").
+    siblings = {}
+    amps_data = json.loads((ROOT / "data" / "amps.json").read_text(encoding="utf-8"))["amps"]
+    for e in amps_data:
+        if e.get("family"):
+            siblings.setdefault(e["family"], []).append(e["name"])
+    family_keys = {}
+    for names in siblings.values():
+        ks = [re.sub(r"[^A-Z0-9+]", "", n.upper()) for n in names]
+        for k in ks:
+            family_keys[k] = ks
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
     indexes = {}
-    added, updated, unknown, failed, hidden = [], [], [], [], []
+    added, updated, unknown, failed, hidden, retired = [], [], [], [], [], []
+    merged_dir = source / "Merged"
+
+    def retire(src: Path):
+        """Move a merged photo out of the way, so the project's version shows."""
+        merged_dir.mkdir(exist_ok=True)
+        dest = merged_dir / src.name
+        n = 1
+        while dest.exists():
+            dest = merged_dir / f"{src.stem}-{n}{src.suffix}"
+            n += 1
+        shutil.move(str(src), dest)
+        retired.append(src.name)
 
     for src in sorted(source.iterdir()):
         if not src.is_file() or src.name.startswith("."):
@@ -98,6 +127,12 @@ def main():
             continue
 
         img_dir = ROOT / "ui" / "img" / folder
+        # Fractal's own models use the generic amp or pedal illustration: keep it.
+        index_file = img_dir / "index.json"
+        current = json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else {}
+        if str(current.get(key, "")).startswith("fas-"):
+            retire(src)
+            continue
         existing = [p for p in img_dir.glob(f"u_{key}.*") if p.suffix.lower() in EXTS]
         mtime = int(src.stat().st_mtime)
         if f"{folder}/{key}" in manifest:
@@ -106,6 +141,7 @@ def main():
             unchanged = existing and all(p.stat().st_mtime >= mtime for p in existing)
         if unchanged:
             manifest[f"{folder}/{key}"] = max(mtime, manifest.get(f"{folder}/{key}", 0))
+            retire(src)
             continue
 
         target = img_dir / f"u_{key}.jpg"
@@ -125,7 +161,11 @@ def main():
             indexes[folder] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         (updated if existing else added).append(f"{folder}/{key}")
         indexes[folder][key] = target.name
+        if folder == "amps":
+            for k in family_keys.get(key, []):
+                indexes[folder][k] = target.name
         manifest[f"{folder}/{key}"] = mtime
+        retire(src)
 
     MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=0) + "\n", encoding="utf-8")
     for folder, index in indexes.items():
@@ -144,6 +184,8 @@ def main():
         print(f"Couldn't convert (skipped): {', '.join(failed)}")
     if hidden:
         print(f"Set to 'No photo' in AmpLens (left as they are in the project): {', '.join(hidden)}")
+    if retired:
+        print(f"Moved to AmpLens's photos/Merged folder (the project's copy shows now): {len(retired)}")
     if not (added or updated):
         print("Nothing new to merge.")
     else:

@@ -46,6 +46,19 @@ pub struct Settings {
     pub nam_folders: Vec<String>,
     /// Order of the block types, in the toggle row and the cards (drag to reorder).
     pub kind_order: Vec<String>,
+    /// What each card shows, as "kind.field" ("amp.dynacab", "amp.drive_pairs", ...).
+    /// The rest goes under More.
+    pub card_items: Vec<String>,
+    /// Match the Fractal editor window's height, and sit against its side.
+    pub match_editor_height: bool,
+    pub dock_to_editor: bool,
+}
+
+pub fn default_card_items() -> Vec<String> {
+    ["amp.original_cab", "amp.dynacab", "amp.factory_cabs", "amp.power_tubes", "amp.preamp_tubes", "amp.drive_pairs"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
 }
 
 impl Default for Settings {
@@ -63,6 +76,9 @@ impl Default for Settings {
             read_fx_on_preset: true,
             nam_folders: Vec::new(),
             kind_order: ["amp", "nam", "drive", "cab"].iter().map(|s| s.to_string()).collect(),
+            card_items: default_card_items(),
+            match_editor_height: false,
+            dock_to_editor: false,
         }
     }
 }
@@ -74,6 +90,9 @@ pub struct CabPart {
     pub model: String,
     pub mic: String,
     pub info: Option<Value>,
+    /// Legacy IR mode: the bank as the unit names it ("FACTORY 2") and the number the editor shows.
+    pub bank: String,
+    pub number: Option<u32>,
 }
 
 #[derive(Clone, Serialize, Deserialize, Default, Debug)]
@@ -332,6 +351,33 @@ fn learn_type_param(shared: &Shared, device: &str, kind: &str, pd: &fx::ParamDis
     true
 }
 
+/// Name a Legacy-mode IR from its bank and number: factory and legacy banks have names,
+/// user banks only a number.
+fn legacy_name(db: &crate::db::Catalogs, part: &mut CabPart) {
+    let Some(n) = part.number else { return };
+    if part.bank.is_empty() {
+        return;
+    }
+    if let Some(info) = db.factory_cab(&part.bank, n) {
+        part.model = info.get("name").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+        part.info = Some(info);
+    } else {
+        part.model = format!("{} #{n}", title_case(&part.bank));
+        part.info = None;
+    }
+    part.mic.clear();
+}
+
+fn title_case(s: &str) -> String {
+    s.split_whitespace()
+        .map(|w| {
+            let mut c = w.chars();
+            c.next().map(|f| f.to_uppercase().collect::<String>() + &c.as_str().to_lowercase()).unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// The editor refreshing its Block Definitions sends every list, one name per message,
 /// in order. Learn the amp, drive and DynaCab lists from the first block of each kind.
 fn learn_block_string(shared: &Shared, block: u16, param: u16, text: &str) {
@@ -429,7 +475,10 @@ fn fill_from_cache(shared: &Shared, slot: &mut Slot, c: &Slot) {
         k => Kind::parse(k).and_then(|kind| shared.db.get(kind).lookup(&slot.model)),
     });
     for p in slot.parts.iter_mut().filter(|p| p.info.is_none() && !p.model.is_empty()) {
-        p.info = shared.db.cabs.lookup(&p.model);
+        p.info = match p.number {
+            Some(n) if !p.bank.is_empty() => shared.db.factory_cab(&p.bank, n),
+            _ => shared.db.cabs.lookup(&p.model),
+        };
     }
 }
 
@@ -596,6 +645,35 @@ pub fn list_input_ports() -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Wait before looking for the unit again. On a Mac, CoreMIDI keeps a program's list of
+/// devices up to date through its run loop, and this thread has none of its own, so a
+/// unit switched on after AmpLens opened could stay invisible. Running the loop here
+/// while waiting lets those updates in.
+fn wait_for_devices(d: Duration) {
+    #[cfg(target_os = "macos")]
+    {
+        let end = Instant::now() + d;
+        while Instant::now() < end {
+            // Returns at once (1 = kCFRunLoopRunFinished) when there's nothing to run.
+            if unsafe { cf::CFRunLoopRunInMode(cf::kCFRunLoopDefaultMode, 0.1, 0) } == 1 {
+                thread::sleep(Duration::from_millis(100));
+            }
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    thread::sleep(d);
+}
+
+#[cfg(target_os = "macos")]
+mod cf {
+    use std::ffi::c_void;
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        pub static kCFRunLoopDefaultMode: *const c_void;
+        pub fn CFRunLoopRunInMode(mode: *const c_void, seconds: f64, return_after_source_handled: u8) -> i32;
+    }
+}
+
 fn run(app: AppHandle, shared: Arc<Shared>) {
     let mut demo_i = 0usize;
     loop {
@@ -616,7 +694,7 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
                 }
             });
             demo_i += 1;
-            thread::sleep(Duration::from_millis(if demo { 3500 } else { 1500 }));
+            wait_for_devices(Duration::from_millis(if demo { 3500 } else { 1500 }));
         }
     }
 }
@@ -867,12 +945,18 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                 for (block, param) in pending_probes.drain(..) {
                     queries.push(fx::query_param_display(device, block, param));
                 }
-                // DynaCab cabs and mics, only for cabs that turned out to be in DynaCab mode.
+                // What's in the cab: DynaCab cabs and mics, or the bank and number of Legacy IRs.
                 for k in detail {
                     let block = k - CAB_DETAIL;
                     if slots.iter().any(|s| s.block == block && now_settings.show.contains(&s.id) && s.present != Some(false)) {
-                        for p in fx::PARAM_CAB_DYNA.iter().chain(fx::PARAM_CAB_MIC.iter()) {
-                            queries.push(fx::query_param_display(device, block, *p));
+                        let legacy = shared.state.lock().unwrap().slots.iter().any(|s| s.block == block && s.mode == "LEGACY");
+                        let params: Vec<u16> = if legacy {
+                            fx::PARAM_CAB_IR_BANK.iter().chain(fx::PARAM_CAB_IR_NUM.iter()).copied().collect()
+                        } else {
+                            fx::PARAM_CAB_DYNA.iter().chain(fx::PARAM_CAB_MIC.iter()).copied().collect()
+                        };
+                        for p in params {
+                            queries.push(fx::query_param_display(device, block, p));
                         }
                     }
                 }
@@ -1028,10 +1112,10 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                         .then(|| resolve_list(shared, &device, "cab", &pd, &db.cabs.types));
                     if pd.param == fx::PARAM_CAB_MODE {
                         need.heard.push(pd.block);
-                        if resolve(&pd, &modes).1 == "DYNA-CAB" {
+                        if !resolve(&pd, &modes).1.is_empty() {
                             need.cab_detail.push(pd.block);
                         }
-                    } else if pd.param == fx::PARAM_CAB_DYNA[0] {
+                    } else if pd.param == fx::PARAM_CAB_DYNA[0] || pd.param == fx::PARAM_CAB_IR_BANK[0] {
                         need.heard.push(CAB_DETAIL + pd.block);
                     }
                     publish(app, shared, |st| {
@@ -1056,6 +1140,22 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                         } else if let Some(i) = fx::PARAM_CAB_MIC.iter().position(|p| *p == pd.param) {
                             let (_, mic) = resolve(&pd, &db.mics);
                             slot.parts[i].mic = mic;
+                        } else if slot.mode == "LEGACY" {
+                            let bank_i = fx::PARAM_CAB_IR_BANK.iter().position(|p| *p == pd.param);
+                            let num_i = fx::PARAM_CAB_IR_NUM.iter().position(|p| *p == pd.param);
+                            if let Some(i) = bank_i {
+                                if !pd.text.trim().is_empty() {
+                                    slot.parts[i].bank = pd.text.trim().to_string();
+                                }
+                            } else if let Some(i) = num_i {
+                                // The unit counts from 0; the editor and the wiki from 1.
+                                if let Ok(n) = pd.text.trim().parse::<u32>() {
+                                    slot.parts[i].number = Some(n + 1);
+                                }
+                            }
+                            if let Some(i) = bank_i.or(num_i) {
+                                legacy_name(&db, &mut slot.parts[i]);
+                            }
                         }
                         slot.stale = false;
                         remember(shared, &st.preset, slot);

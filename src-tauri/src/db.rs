@@ -127,6 +127,8 @@ pub struct Catalogs {
     pub cabs: Catalog,
     /// Mic names for the cab block's mic parameters.
     pub mics: Vec<String>,
+    /// Factory 1, Factory 2 and Legacy IR banks by slot (from the Fractal wiki).
+    pub factory_cabs: serde_json::Value,
 }
 
 impl Catalogs {
@@ -136,7 +138,28 @@ impl Catalogs {
             drives: Catalog::load(Kind::Drive, config_dir),
             cabs: Catalog::load(Kind::Cab, config_dir),
             mics: string_list(include_str!("../../data/cab_types.json"), "mics"),
+            factory_cabs: serde_json::from_str(include_str!("../../data/factory_cabs.json")).unwrap_or_default(),
         }
+    }
+
+    /// A Legacy-mode IR by the unit's bank text ("FACTORY 2") and slot as the editor shows it (201).
+    pub fn factory_cab(&self, bank: &str, slot: u32) -> Option<serde_json::Value> {
+        let name = match bank.trim().to_uppercase().as_str() {
+            "FACTORY 1" => "Factory 1",
+            "FACTORY 2" => "Factory 2",
+            "LEGACY" => "Legacy",
+            _ => return None,
+        };
+        let e = self.factory_cabs.get("banks")?.get(name)?.get(slot.to_string())?;
+        let mut v = e.clone();
+        if let Some(o) = v.as_object_mut() {
+            if let Some(about) = o.get("about").cloned() {
+                o.insert("based_on".into(), about);
+            }
+            o.insert("bank".into(), name.into());
+            o.insert("slot".into(), slot.into());
+        }
+        Some(v)
     }
 
     pub fn get(&self, kind: Kind) -> &Catalog {
@@ -175,5 +198,22 @@ mod tests {
         assert_eq!(all.cabs.types.len(), 66);
         assert!(all.cabs.lookup(&all.cabs.types[0]).is_some());
         assert_eq!(all.mics.len(), 4);
+    }
+}
+
+#[cfg(test)]
+mod factory_cab_tests {
+    use super::*;
+
+    #[test]
+    fn names_legacy_mode_irs_by_bank_and_number() {
+        let db = Catalogs::load(None);
+        let name = |b: &str, n: u32| db.factory_cab(b, n).and_then(|v| v["name"].as_str().map(String::from));
+        // The numbers an FM9 scan reported for these (plus one, as the editor shows them).
+        assert_eq!(name("FACTORY 2", 201).as_deref(), Some("4x10 Bassguy 160 B"));
+        assert_eq!(name("LEGACY", 58).as_deref(), Some("4x12 TV MIX C1 (ML)"));
+        assert!(name("FACTORY 1", 7).is_some());
+        assert_eq!(name("USER 1", 3), None);
+        assert_eq!(db.factory_cab("FACTORY 2", 201).unwrap()["bank"], "Factory 2");
     }
 }

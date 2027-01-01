@@ -3,6 +3,7 @@
 
 mod db;
 mod engine;
+mod follow;
 mod link;
 mod nam;
 mod photos;
@@ -272,6 +273,14 @@ fn main() {
             });
             app.manage(shared.clone());
             rescan_nam_in_background(handle.clone(), shared.clone());
+            // On a Mac, a MIDI client made here on the main thread, whose run loop is
+            // always running, keeps the app's list of MIDI devices current, so a unit
+            // switched on after AmpLens opened is found. It stays open for the app's life.
+            #[cfg(target_os = "macos")]
+            if let Ok(watcher) = midir::MidiInput::new("AmpLens devices") {
+                std::mem::forget(watcher);
+            }
+            follow::start(handle.clone(), shared.clone());
             engine::start(handle, shared);
             Ok(())
         })

@@ -1,7 +1,7 @@
 {
  "Dynamic 1": {
   "name": "Shure SM57",
-  "photo": "mic29.jpg",
+  "photo": "mic29.webp",
   "notes": [
    "Multipurpose dynamic microphone. Probably most commonly used microphone for electric guitars. Aggressive upper mids, cuts through the mix",
    "“While the SM57 is harsh on its own that extra brightness is useful when blending mics. Yes, I prefer the SM7 on its own but the SM57 is ubiquitous in studios when blending 2+ mics”",
@@ -13,7 +13,7 @@
  },
  "Dynamic 2": {
   "name": "Sennheiser MD 421 II",
-  "photo": "mic45.jpg",
+  "photo": "mic45.webp",
   "notes": [
    "Classic dynamic microphone. Wider frequency range than SM57 & sometimes used to complement it (Petrucci)",
    "Edgier upper mids for cutting through mix",
@@ -23,7 +23,7 @@
  },
  "Condenser": {
   "name": "Neumann U87",
-  "photo": "mic10.jpg",
+  "photo": "mic10.webp",
   "notes": [
    "Expensive solid-state condenser microphone with a large diaphragm. Warm tone, popular in studios. Used for vocals, guitar & anything else",
    "Starting point: CapEdge 2”",
@@ -32,7 +32,7 @@
  },
  "Ribbon": {
   "name": "Royer Labs R-121",
-  "photo": "mic8.jpg",
+  "photo": "mic8.webp",
   "notes": [
    "Ribbon microphone",
    "Very broad range & natural in-the-room tone",
