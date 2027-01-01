@@ -24,6 +24,8 @@ What's new in each version: see the [changelog](CHANGELOG.md).
 
 Download the latest build from the [Releases](../../releases) page.
 
+Runs on macOS 10.15 (Catalina) or later, and on Windows 10 or 11.
+
 The builds aren't signed with an Apple or Microsoft developer certificate, so the first launch shows a warning:
 
 - **macOS:** right-click AmpLens.app, choose **Open**, then **Open** again. If macOS says the app is damaged, run `xattr -dr com.apple.quarantine /Applications/AmpLens.app` in Terminal.

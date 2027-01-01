@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2-beta.1 (1 January 2027)
+
+### Changed
+- **macOS 10.15 (Catalina) and later.** AmpLens used to require macOS 11. This test build lowers that to Catalina, for users on older Macs.
+
 ## 0.3.1 (31 December 2026)
 
 ### New
