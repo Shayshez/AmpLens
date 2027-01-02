@@ -103,63 +103,90 @@ def collect():
 
 
 PAGE = r"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>AmpLens photo review</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AmpLens photo review</title>
+<meta name="claude:search" content="A gallery of every amp, drive, cab, speaker and mic photo bundled with AmpLens, grouped in tabs. Each photo shows the models that use it and its pixel size, with small photos flagged. Search jumps to a model, and marked photos can be copied as a list.">
 <style>
-:root { --bg:#2a2a2a; --panel:#191919; --cell:#0c0c0c; --line:#3a3a3a; --text:#e6e6e6; --muted:#888; --accent:#f2c123; --bad:#e0574a; }
-* { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--text); font:13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-header { position:sticky; top:0; z-index:2; background:linear-gradient(#383838,#303030); border-bottom:1px solid #000; padding:10px 14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-h1 { font-size:15px; margin:0 8px 0 0; }
-.tabs button, .btn { background:linear-gradient(#3a3a3a,#2c2c2c); color:var(--text); border:1px solid #4f4f4f; border-radius:3px; padding:4px 10px; font:inherit; cursor:pointer; }
+:root { --bg:#2a2a2a; --panel:#191919; --cell:#0c0c0c; --line:#3a3a3a; --text:#e6e6e6; --muted:#8c8c8c; --accent:#f2c123; --bad:#e0574a; }
+* { box-sizing: border-box; min-width:0; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow-x:clip; }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header { position:sticky; top:0; z-index:3; background:linear-gradient(#383838,#303030); border-bottom:1px solid #000; padding:8px 12px; display:flex; flex-direction:column; gap:8px; }
+.row { display:flex; gap:8px; align-items:center; }
+.tabs { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; flex:1; }
+.tabs::-webkit-scrollbar { display:none; }
+.tabs button, .btn { flex:none; background:linear-gradient(#3a3a3a,#2c2c2c); color:var(--text); border:1px solid #4f4f4f; border-radius:4px; padding:7px 11px; font:inherit; cursor:pointer; }
 .tabs button.on { background:#000; border-color:var(--accent); color:var(--accent); }
-input[type=search] { background:#000; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:5px 8px; font:inherit; width:200px; }
-label { color:var(--muted); display:flex; gap:5px; align-items:center; }
-.count { color:var(--muted); margin-left:auto; }
-main { padding:12px 14px 40px; }
-.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(var(--size, 230px), 1fr)); gap:10px; }
-.card { background:var(--panel); border:1px solid #111; border-radius:4px; padding:7px; display:flex; flex-direction:column; gap:5px; }
+form { display:flex; gap:6px; flex:1; }
+input[type=search] { flex:1; background:#000; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:8px 10px; font-size:16px; font-family:inherit; }
+.hits { color:var(--muted); font-size:12.5px; white-space:nowrap; }
+.more { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; overflow:hidden; max-height:120px; transition:max-height .2s, opacity .2s; }
+header.tucked .more { max-height:0; opacity:0; }
+header.tucked { padding-block:6px; gap:6px; }
+label { color:var(--muted); display:flex; gap:6px; align-items:center; }
+input[type=checkbox] { width:18px; height:18px; }
+select { font:inherit; background:#000; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px; }
+.count { color:var(--muted); margin-left:auto; font-size:12.5px; }
+main { padding:12px 12px 90px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(var(--size, 230px), 42vw), 1fr)); gap:10px; }
+.card { background:var(--panel); border:1px solid #111; border-radius:5px; padding:7px; display:flex; flex-direction:column; gap:5px; scroll-margin-top:110px; }
 .card.marked { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+.card.hit { animation:flash 1.6s ease-out; }
+@keyframes flash { 0%,40% { box-shadow:0 0 0 3px var(--accent); } 100% { box-shadow:none; } }
 .well { background:var(--cell); border:1px solid #000; border-radius:3px; aspect-ratio: 16 / 10; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:zoom-in; }
 .well img { max-width:100%; max-height:100%; object-fit:contain; }
-.models { font-weight:600; font-size:12.5px; }
-.real { color:var(--muted); font-size:11.5px; }
-.meta { display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:11px; color:var(--muted); }
+.models { font-weight:600; font-size:13px; overflow-wrap:anywhere; }
+.real { color:var(--muted); font-size:12px; }
+.meta { display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:11.5px; color:var(--muted); }
 .tag { border:1px solid var(--line); border-radius:2px; padding:0 5px; background:#000; }
 .tag.small { color:var(--bad); border-color:var(--bad); }
 .tag.mine { color:var(--accent); }
-.acts { display:flex; gap:8px; font-size:11.5px; margin-top:auto; }
-.acts a { color:var(--accent); text-decoration:none; cursor:pointer; }
-.acts a:hover { text-decoration:underline; }
+.acts { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:13px; margin-top:auto; }
+.acts a { color:var(--accent); text-decoration:none; cursor:pointer; padding:6px 0; }
 h2 { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:22px 0 8px; }
 .missing { display:flex; flex-wrap:wrap; gap:6px; }
-.missing span { background:#000; border:1px dashed #555; border-radius:2px; padding:3px 8px; }
-.missing a { color:var(--accent); text-decoration:none; margin-left:6px; font-size:11px; }
-#zoom { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:5; cursor:zoom-out; flex-direction:column; gap:8px; }
-#zoom img { max-width:92vw; max-height:86vh; background:var(--cell); }
-#zoom div { color:var(--muted); }
+.missing span { background:#000; border:1px dashed #555; border-radius:2px; padding:5px 8px; scroll-margin-top:110px; }
+.missing span.hit { animation:flash 1.6s ease-out; }
+.missing a { color:var(--accent); text-decoration:none; margin-left:6px; font-size:12px; }
+#back { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:4; display:none; background:#000; color:var(--accent); border:1px solid var(--accent); border-radius:22px; padding:11px 18px; font:inherit; box-shadow:0 4px 14px rgba(0,0,0,.5); }
+#zoom { position:fixed; inset:0; background:rgba(0,0,0,.88); display:none; align-items:center; justify-content:center; z-index:5; cursor:zoom-out; flex-direction:column; gap:8px; padding:10px; }
+#zoom img { max-width:96vw; max-height:84vh; background:var(--cell); }
+#zoom div { color:var(--muted); text-align:center; }
+#sheet { position:fixed; inset:10% 6%; z-index:6; background:#191919; border:1px solid #3a3a3a; border-radius:10px; padding:12px; display:none; flex-direction:column; gap:8px; }
+#sheet textarea { flex:1; background:#0c0c0c; color:var(--text); border:1px solid #3a3a3a; font:13px monospace; }
 </style></head><body>
-<header>
-  <h1>AmpLens photos</h1>
-  <div class="tabs" id="tabs"></div>
-  <input type="search" id="q" placeholder="Search models">
-  <label><input type="checkbox" id="onlySmall"> Small only (&lt; <span id="limit"></span> px)</label>
-  <label><input type="checkbox" id="onlyMarked"> Marked only</label>
-  <label>Sort <select id="sort"><option value="name">Name</option><option value="size">Size, smallest first</option></select></label>
-  <label>Size <input type="range" id="size" min="150" max="420" value="230"></label>
-  <button class="btn" id="copy">Copy marked list</button>
-  <span class="count" id="count"></span>
+<header id="head">
+  <div class="row"><div class="tabs" id="tabs"></div></div>
+  <div class="row">
+    <form id="find"><input type="search" id="q" placeholder="Go to a model" enterkeyhint="search" autocomplete="off"><button class="btn" id="next" type="button" title="Next match">Next</button></form>
+    <span class="hits" id="hits"></span>
+  </div>
+  <div class="more">
+    <label><input type="checkbox" id="onlySmall"> Small only (&lt; <span id="limit"></span> px)</label>
+    <label><input type="checkbox" id="onlyMarked"> Marked only</label>
+    <label>Sort <select id="sort"><option value="name">Name</option><option value="size">Smallest first</option></select></label>
+    <label>Size <input type="range" id="size" min="150" max="420" value="230"></label>
+    <button class="btn" id="copy">Copy marked list</button>
+    <span class="count" id="count"></span>
+  </div>
 </header>
 <main id="main"></main>
+<button id="back">Back to where I was</button>
 <div id="zoom"><img alt=""><div></div></div>
+<div id="sheet"><div>Select all and copy:</div><textarea></textarea><button class="btn">Close</button></div>
 <script>
+{
 const GROUPS = __DATA__;
 const SMALL = 450;
-const marks = new Set(JSON.parse(localStorage.getItem("amplens-photo-marks") || "[]"));
-let tab = GROUPS[0].id;
+const KEY = "amplens-photo-marks";
+const marks = new Set((() => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } })());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...marks])); } catch (e) {} };
 const $ = (id) => document.getElementById(id);
-$("limit").textContent = SMALL;
-const save = () => localStorage.setItem("amplens-photo-marks", JSON.stringify([...marks]));
 const google = (q) => "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(q);
+let tab = GROUPS[0].id;
+let backTo = null;           // {tab, y} to return to after a search jump
+let found = [], foundAt = -1, foundFor = "";
+let lastY = scrollY;
+$("limit").textContent = SMALL;
 
 function tabs() {
   $("tabs").innerHTML = "";
@@ -167,17 +194,19 @@ function tabs() {
     const b = document.createElement("button");
     b.textContent = `${g.label} (${g.photos.length})`;
     b.className = g.id === tab ? "on" : "";
-    b.onclick = () => { tab = g.id; tabs(); draw(); };
+    b.onclick = () => { if (tab !== g.id) { tab = g.id; backTo = null; $("back").style.display = "none"; tabs(); draw(); scrollTo(0, 0); } };
     $("tabs").append(b);
   }
 }
 
+function count() {
+  const total = GROUPS.reduce((n, x) => n + x.photos.length, 0);
+  $("count").textContent = `${document.querySelectorAll(".card").length} shown · ${marks.size} marked · ${total} photos`;
+}
+
 function draw() {
   const g = GROUPS.find((x) => x.id === tab);
-  const q = $("q").value.trim().toLowerCase();
   let list = g.photos.filter((p) => {
-    const text = (p.models.join(" ") + " " + p.real + " " + p.file).toLowerCase();
-    if (q && !text.includes(q)) return false;
     if ($("onlySmall").checked && Math.max(p.w, p.h) >= SMALL) return false;
     if ($("onlyMarked").checked && !marks.has(g.id + "/" + p.file)) return false;
     return true;
@@ -191,17 +220,23 @@ function draw() {
     const id = g.id + "/" + p.file;
     const c = document.createElement("div");
     c.className = "card" + (marks.has(id) ? " marked" : "");
+    c.dataset.text = (p.models.join(" ") + " " + p.real + " " + p.file).toLowerCase();
     const small = Math.max(p.w, p.h) < SMALL;
     c.innerHTML = `<div class="well"><img loading="lazy" src="${p.src}" alt=""></div>
       <div class="models"></div><div class="real"></div>
       <div class="meta"><span class="tag ${small ? "small" : ""}">${p.w}×${p.h}</span>
-        ${p.file.startsWith("u_") ? '<span class="tag mine">yours</span>' : ""}<span>${p.file}</span></div>
-      <div class="acts"><a class="mark"></a><a class="find" target="_blank">Find a photo</a></div>`;
+        ${p.file.startsWith("u_") ? '<span class="tag mine">yours</span>' : ""}<span></span></div>
+      <div class="acts"><a class="mark"></a><a class="find" target="_blank" rel="noopener">Find a photo</a></div>`;
     c.querySelector(".models").textContent = p.models.join(", ");
     c.querySelector(".real").textContent = p.real;
+    c.querySelector(".meta span:last-child").textContent = p.file;
     const mark = c.querySelector(".mark");
-    mark.textContent = marks.has(id) ? "Unmark" : "Mark to replace";
-    mark.onclick = () => { marks.has(id) ? marks.delete(id) : marks.add(id); save(); draw(); };
+    const label = () => (mark.textContent = marks.has(id) ? "Unmark" : "Mark to replace");
+    label();
+    mark.onclick = () => {
+      marks.has(id) ? marks.delete(id) : marks.add(id);
+      save(); label(); c.classList.toggle("marked", marks.has(id)); count();
+    };
     c.querySelector(".find").href = google((p.real || p.models[0]).replace(/\(.*?\)/g, "") + " front");
     c.querySelector(".well").onclick = () => {
       $("zoom").querySelector("img").src = p.src;
@@ -217,35 +252,92 @@ function draw() {
     const box = document.createElement("div");
     box.className = "missing";
     for (const m of g.missing) {
-      if (q && !(m.model + " " + m.real).toLowerCase().includes(q)) continue;
       const s = document.createElement("span");
       s.textContent = m.model;
       s.title = m.real;
+      s.dataset.text = (m.model + " " + m.real).toLowerCase();
       const a = document.createElement("a");
       a.textContent = "Find";
       a.target = "_blank";
+      a.rel = "noopener";
       a.href = google((m.real || m.model).replace(/\(.*?\)/g, "") + " front");
       s.append(a);
       box.append(s);
     }
     main.append(h, box);
   }
-  const total = GROUPS.reduce((n, x) => n + x.photos.length, 0);
-  $("count").textContent = `${list.length} shown · ${marks.size} marked · ${total} photos`;
+  count();
+  foundFor = "";
 }
 
+// Search: jump to the match without hiding anything, and close the keyboard.
+function matches(q) { return [...document.querySelectorAll("[data-text]")].filter((el) => el.dataset.text.includes(q)); }
+function otherTab(q) {
+  for (const g of GROUPS) {
+    if (g.id === tab) continue;
+    if (g.photos.some((p) => (p.models.join(" ") + " " + p.real + " " + p.file).toLowerCase().includes(q))
+        || g.missing.some((m) => (m.model + " " + m.real).toLowerCase().includes(q))) return g.id;
+  }
+  return null;
+}
+function go(step) {
+  const q = $("q").value.trim().toLowerCase();
+  $("q").blur();
+  if (!q) return;
+  if (!backTo) backTo = { tab, y: scrollY };
+  if (q !== foundFor) {
+    found = matches(q);
+    if (!found.length) {
+      const t = otherTab(q);
+      if (t) { tab = t; tabs(); draw(); found = matches(q); }
+    }
+    foundFor = q; foundAt = -1;
+  }
+  if (!found.length) { $("hits").textContent = "No match"; return; }
+  foundAt = (foundAt + step + found.length) % found.length;
+  const el = found[foundAt];
+  el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit");
+  $("head").classList.add("tucked");
+  const top = el.getBoundingClientRect().top + scrollY - $("head").offsetHeight - 10;
+  lastY = Math.max(0, top);
+  scrollTo({ top: lastY, behavior: "smooth" });
+  $("hits").textContent = `${foundAt + 1} of ${found.length}`;
+  $("back").style.display = "block";
+}
+$("find").onsubmit = (e) => { e.preventDefault(); go(1); };
+$("next").onclick = () => go(1);
+$("q").addEventListener("input", () => { foundFor = ""; $("hits").textContent = ""; });
+$("back").onclick = () => {
+  if (!backTo) return;
+  if (backTo.tab !== tab) { tab = backTo.tab; tabs(); draw(); }
+  scrollTo(0, backTo.y);
+  backTo = null; $("back").style.display = "none"; $("hits").textContent = "";
+};
+
+// Tuck the filter row away while scrolling down, bring it back when scrolling up.
+addEventListener("scroll", () => {
+  const y = scrollY;
+  if (Math.abs(y - lastY) < 8) return;
+  $("head").classList.toggle("tucked", y > lastY && y > 80);
+  lastY = y;
+}, { passive: true });
+
 $("zoom").onclick = () => ($("zoom").style.display = "none");
-for (const id of ["q", "onlySmall", "onlyMarked", "sort"]) $(id).addEventListener("input", draw);
+for (const id of ["onlySmall", "onlyMarked", "sort"]) $(id).addEventListener("input", draw);
 $("size").addEventListener("input", (e) => document.documentElement.style.setProperty("--size", e.target.value + "px"));
+$("sheet").querySelector("button").onclick = () => ($("sheet").style.display = "none");
 $("copy").onclick = async () => {
   const lines = [];
   for (const g of GROUPS) for (const p of g.photos) if (marks.has(g.id + "/" + p.file)) lines.push(`${g.label}: ${p.models.join(", ")} (${p.file}, ${p.w}×${p.h})`);
-  await navigator.clipboard.writeText(lines.join("\n"));
+  const text = lines.join("\n");
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const t = $("sheet").querySelector("textarea"); t.value = text; $("sheet").style.display = "flex"; t.select(); return; }
   $("copy").textContent = `Copied ${lines.length}`;
   setTimeout(() => ($("copy").textContent = "Copy marked list"), 1500);
 };
 tabs();
 draw();
+}
 </script></body></html>
 """
 
