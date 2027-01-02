@@ -248,7 +248,14 @@ pub fn dynacab_ordinal(shared: &Shared, name: &str) -> Option<u32> {
     }
     let count = entry.map(|e| e.count).unwrap_or(0);
     let bundled = &shared.db.cabs.types;
-    if device == "FM9" && (count == 0 || count == bundled.len()) {
+    // Another unit (Axe-Fx III, FM3) or firmware: the bundled FM9 list only when the unit's
+    // list is as long and every cab learned from it sits where the bundled list has it.
+    let agrees = entry.is_some_and(|e| {
+        !e.names.is_empty()
+            && count == bundled.len()
+            && e.names.iter().all(|(i, n)| bundled.get(*i).is_some_and(|b| squash(b) == squash(n)))
+    });
+    if (device == "FM9" && (count == 0 || count == bundled.len())) || agrees {
         return bundled.iter().position(|n| squash(n) == want).map(|i| i as u32);
     }
     None
@@ -1510,8 +1517,19 @@ mod tests {
         assert_eq!(dynacab_ordinal(&shared, "4x12 Recto Straight"), Some(39));
         assert_eq!(dynacab_ordinal(&shared, "1x15 Vibratoverb"), Some(20)); // spelled differently
         assert_eq!(dynacab_ordinal(&shared, "No Such Cab"), None);
-        // Another unit: only names it has told us about.
-        assert_eq!(dynacab_ordinal(&test_shared("Axe-Fx III"), "4x12 Recto Straight"), None);
+        // Another unit: only names it has told us about...
+        let axe = test_shared("Axe-Fx III");
+        assert_eq!(dynacab_ordinal(&axe, "4x12 Recto Straight"), None);
+        // ...or the bundled list, once the unit's list is as long and agrees with it.
+        {
+            let mut map = axe.learned.lock().unwrap();
+            let e = map.entry("Axe-Fx III|cab".into()).or_default();
+            e.count = axe.db.cabs.types.len();
+            e.names.insert(31, "4x12 1960TV".into());
+        }
+        assert_eq!(dynacab_ordinal(&axe, "4x12 Recto Straight"), Some(39));
+        axe.learned.lock().unwrap().get_mut("Axe-Fx III|cab").unwrap().names.insert(39, "Something else".into());
+        assert_eq!(dynacab_ordinal(&axe, "4x12 Recto Straight"), None);
         // Writing is off by default.
         assert!(load_dynacab(&shared, "4x12 Recto Straight").is_err());
         assert!(shared.outbox.lock().unwrap().is_empty());
