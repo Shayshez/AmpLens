@@ -41,6 +41,9 @@ pub struct Settings {
     pub auto_show: bool,
     /// Cards folded to their header (slot ids).
     pub folded: Vec<String>,
+    /// Let AmpLens change the unit: the Load button next to a suggested DynaCab. Off by
+    /// default, when AmpLens only reads from the unit.
+    pub allow_write: bool,
     /// Ask for the model when a scene / channel change lands on a channel not seen yet.
     /// On the unit this can undo unsaved scene edits unless Scene Revert is on.
     pub read_on_channel: bool,
@@ -93,6 +96,7 @@ impl Default for Settings {
             show: default_show(),
             auto_show: false,
             folded: Vec::new(),
+            allow_write: false,
             read_on_channel: true,
             read_fx_on_preset: true,
             nam_folders: Vec::new(),
@@ -182,6 +186,159 @@ pub struct Shared {
     pub learned: Mutex<HashMap<String, Learned>>,
     /// Where learned lists are saved.
     pub config: Option<PathBuf>,
+    /// Parameters to set on the unit (block, param, list entry), sent by the main loop.
+    pub outbox: Mutex<Vec<(u16, u16, u32)>>,
+    /// What a Load replaced, to put it back (see load_dynacab).
+    pub undo_cab: Mutex<Option<UndoCab>>,
+}
+
+/// The Cab block's cab and mic before a Load, in the preset it was loaded in.
+#[derive(Clone, Debug)]
+pub struct UndoCab {
+    pub block: u16,
+    pub preset: String,
+    /// Cab slot 1 and 2: the cab and the mic.
+    pub cab: [Option<u32>; 2],
+    pub mic: [Option<u32>; 2],
+    /// The block was in Legacy IR mode: Undo switches it back (the unit keeps its IRs).
+    pub was_legacy: bool,
+}
+
+/// A Legacy IR's number as the editor and the wiki count it (from 1). From the value, which
+/// is the same in every kind of message (index / 1023); the text isn't: the unit's answer to
+/// a question (0x10) counts from 0, its change and block-read messages from 1.
+fn ir_number(pd: &fx::ParamDisplay) -> Option<u32> {
+    if let Some(v) = pd.value {
+        let x = v as f64 * 1023.0;
+        if (0.0..=1023.5).contains(&x) && (x - x.round()).abs() < 0.05 {
+            return Some(x.round() as u32 + 1);
+        }
+    }
+    pd.text.trim().parse::<u32>().ok().filter(|n| *n >= 1)
+}
+
+/// Is a cab slot in use? An empty slot shows no cab (or "NONE"): Load leaves it empty.
+fn slot_in_use(part: &CabPart) -> bool {
+    let m = part.model.trim();
+    !m.is_empty() && !m.eq_ignore_ascii_case("none") && !m.eq_ignore_ascii_case("<empty>")
+}
+
+/// A few DynaCab names in the amp list differ from the unit's spelling.
+const DYNACAB_ALIASES: [(&str, &str); 4] = [
+    ("1x12 Div13 CJ", "1x12 DIV13 CJ11"),
+    ("1x15 Vibratoverb", "1x15 VIBROVERB"),
+    ("2x12 Super 6G4", "2x10 SUPER 6G4"),
+    ("4x12 V30 5153 Stealth", "4x12 5153 STEALTH"),
+];
+
+fn squash(s: &str) -> String {
+    s.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase()
+}
+
+/// Where a DynaCab is in this unit's list: from what the unit has told us, or the bundled
+/// FM9 list when it's really the FM9's list (as in resolve_list).
+pub fn dynacab_ordinal(shared: &Shared, name: &str) -> Option<u32> {
+    let name = DYNACAB_ALIASES.iter().find(|(a, _)| squash(a) == squash(name)).map(|(_, b)| *b).unwrap_or(name);
+    let want = squash(name);
+    let device = device_name(shared);
+    let map = shared.learned.lock().unwrap();
+    let entry = map.get(&format!("{device}|cab"));
+    if let Some((i, _)) = entry.and_then(|e| e.names.iter().find(|(_, n)| squash(n) == want)) {
+        return Some(*i as u32);
+    }
+    let count = entry.map(|e| e.count).unwrap_or(0);
+    let bundled = &shared.db.cabs.types;
+    if device == "FM9" && (count == 0 || count == bundled.len()) {
+        return bundled.iter().position(|n| squash(n) == want).map(|i| i as u32);
+    }
+    None
+}
+
+/// Load a DynaCab into the first Cab block (it must be in DynaCab mode): into cab slot 1,
+/// and into slot 2 too when the preset uses it, so both sides of the cab change. Each slot
+/// keeps its own mic (presets often pair two different mics). What was there is kept so
+/// Undo can put it back. Only the preset being played changes; nothing is saved.
+/// Returns how many slots were loaded.
+pub fn load_dynacab(shared: &Shared, name: &str) -> Result<usize, String> {
+    if !shared.settings.lock().unwrap().allow_write {
+        return Err("Turn on \"Let AmpLens change the Cab block\" in Settings > Unit first.".into());
+    }
+    let st = shared.state.lock().unwrap().clone();
+    if !st.connected {
+        return Err("No unit connected.".into());
+    }
+    let cab = st
+        .slots
+        .iter()
+        .find(|s| s.kind == "cab" && s.present == Some(true))
+        .ok_or("This preset has no Cab block.")?;
+    if cab.mode.is_empty() {
+        return Err(format!("AmpLens hasn't read {} yet. Try again in a moment.", cab.label));
+    }
+    // A Legacy IR block is switched to DynaCab first. Switching back (Undo) brings its IRs
+    // back: the unit keeps them.
+    let legacy = cab.mode != "DYNA-CAB";
+    let ordinal = dynacab_ordinal(shared, name).ok_or_else(|| {
+        format!("AmpLens doesn't know where {name} is in this unit's DynaCab list yet. Click the Cab block in the editor once, then try again.")
+    })?;
+    let parts: Vec<CabPart> = (0..2).map(|i| cab.parts.get(i).cloned().unwrap_or_default()).collect();
+    // Slot 1 always; slot 2 when it holds a cab. From Legacy mode the DynaCab slots aren't
+    // known, so both (a slot the preset has muted stays muted).
+    let slots: Vec<usize> = if legacy {
+        vec![0, 1]
+    } else {
+        std::iter::once(0).chain(slot_in_use(&parts[1]).then_some(1)).collect()
+    };
+    let preset = st.preset.clone().unwrap_or_default();
+    {
+        let mut undo = shared.undo_cab.lock().unwrap();
+        // Several Loads in a row: Undo goes back to what was there before the first one.
+        let keep = undo.as_ref().is_some_and(|u| u.block == cab.block && u.preset == preset);
+        if !keep {
+            let mic = |p: &CabPart| shared.db.mics.iter().position(|m| m.eq_ignore_ascii_case(p.mic.trim())).map(|i| i as u32);
+            *undo = Some(if legacy {
+                UndoCab { block: cab.block, preset: preset.clone(), cab: [None; 2], mic: [None; 2], was_legacy: true }
+            } else {
+                UndoCab {
+                    block: cab.block,
+                    preset: preset.clone(),
+                    cab: [dynacab_ordinal(shared, &parts[0].model), dynacab_ordinal(shared, &parts[1].model)],
+                    mic: [mic(&parts[0]), mic(&parts[1])],
+                    was_legacy: false,
+                }
+            });
+        }
+    }
+    let mut out = shared.outbox.lock().unwrap();
+    if legacy {
+        out.push((cab.block, fx::PARAM_CAB_MODE, 1)); // DYNA-CAB
+    }
+    for &i in &slots {
+        out.push((cab.block, fx::PARAM_CAB_DYNA[i], ordinal));
+    }
+    Ok(slots.len())
+}
+
+/// Put back the cab and mic a Load replaced.
+pub fn undo_dynacab(shared: &Shared) -> Result<(), String> {
+    let preset = shared.state.lock().unwrap().preset.clone().unwrap_or_default();
+    let undo = shared.undo_cab.lock().unwrap().take().ok_or("Nothing to undo.")?;
+    if undo.preset != preset {
+        return Err("The preset changed since the Load.".into());
+    }
+    let mut out = shared.outbox.lock().unwrap();
+    for i in 0..2 {
+        if let Some(c) = undo.cab[i] {
+            out.push((undo.block, fx::PARAM_CAB_DYNA[i], c));
+        }
+        if let Some(m) = undo.mic[i] {
+            out.push((undo.block, fx::PARAM_CAB_MIC[i], m));
+        }
+    }
+    if undo.was_legacy {
+        out.push((undo.block, fx::PARAM_CAB_MODE, 0)); // back to LEGACY, with its IRs
+    }
+    Ok(())
 }
 
 /// A model list as the unit itself reports it. The unit sends a list parameter as its
@@ -1004,7 +1161,12 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                     if slots.iter().any(|s| s.block == block && show_now.contains(&s.id) && s.present != Some(false)) {
                         let legacy = shared.state.lock().unwrap().slots.iter().any(|s| s.block == block && s.mode == "LEGACY");
                         let params: Vec<u16> = if legacy {
-                            fx::PARAM_CAB_IR_BANK.iter().chain(fx::PARAM_CAB_IR_NUM.iter()).copied().collect()
+                            // Only the banks. Never ask for the IR numbers (params 4/5): the
+                            // unit answers with a 0-based number and then keeps that text, so
+                            // FM9-Edit's next read of the block shows every IR one lower
+                            // (seen in a MIDI capture, Jan 2027). The number arrives anyway
+                            // when the editor reads the block or the IR changes.
+                            fx::PARAM_CAB_IR_BANK.to_vec()
                         } else {
                             fx::PARAM_CAB_DYNA.iter().chain(fx::PARAM_CAB_MIC.iter()).copied().collect()
                         };
@@ -1031,6 +1193,24 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                         }
                     }
                     to_read.clear();
+                }
+                // Writes (Load / Undo), only with the setting on. Then read the cab and mic
+                // back, so the card shows what the unit took.
+                let writes: Vec<(u16, u16, u32)> = std::mem::take(&mut *shared.outbox.lock().unwrap());
+                if now_settings.allow_write && !writes.is_empty() {
+                    let mut blocks: Vec<u16> = Vec::new();
+                    for (block, param, ordinal) in &writes {
+                        queries.insert(0, fx::set_param_ordinal(device, *block, *param, *ordinal));
+                        if !blocks.contains(block) {
+                            blocks.push(*block);
+                        }
+                    }
+                    queries[..writes.len()].reverse();
+                    for b in blocks {
+                        // The mode first: its answer also asks for what's in the cab (DynaCab
+                        // cabs and mics, or the Legacy IRs).
+                        queries.push(fx::query_param_display(device, b, fx::PARAM_CAB_MODE));
+                    }
                 }
                 for q in queries {
                     log(app, shared, "out", &q);
@@ -1218,9 +1398,8 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                                     slot.parts[i].bank = pd.text.trim().to_string();
                                 }
                             } else if let Some(i) = num_i {
-                                // The unit counts from 0; the editor and the wiki from 1.
-                                if let Ok(n) = pd.text.trim().parse::<u32>() {
-                                    slot.parts[i].number = Some(n + 1);
+                                if let Some(n) = ir_number(&pd) {
+                                    slot.parts[i].number = Some(n);
                                 }
                             }
                             if let Some(i) = bank_i.or(num_i) {
@@ -1315,6 +1494,61 @@ mod tests {
     }
 
     #[test]
+    fn legacy_ir_number_from_the_value() {
+        // From an FM9 capture: the same IR (#133) in a change message ("133"), the answer to
+        // a question ("132", 0-based) and a block read.
+        let mk = |v: f32, t: &str| fx::ParamDisplay { block: 62, param: 4, value: Some(v), raw: v.to_bits(), text: t.into() };
+        assert_eq!(ir_number(&mk(0.129_032_25, "133")), Some(133));
+        assert_eq!(ir_number(&mk(0.129_032_25, "132")), Some(133));
+        assert_eq!(ir_number(&mk(0.131_964_8, "136")), Some(136));
+        assert_eq!(ir_number(&mk(0.124_144_67, "127")), Some(128));
+    }
+
+    #[test]
+    fn dynacab_names_to_the_units_list() {
+        let shared = test_shared("FM9");
+        assert_eq!(dynacab_ordinal(&shared, "4x12 Recto Straight"), Some(39));
+        assert_eq!(dynacab_ordinal(&shared, "1x15 Vibratoverb"), Some(20)); // spelled differently
+        assert_eq!(dynacab_ordinal(&shared, "No Such Cab"), None);
+        // Another unit: only names it has told us about.
+        assert_eq!(dynacab_ordinal(&test_shared("Axe-Fx III"), "4x12 Recto Straight"), None);
+        // Writing is off by default.
+        assert!(load_dynacab(&shared, "4x12 Recto Straight").is_err());
+        assert!(shared.outbox.lock().unwrap().is_empty());
+        // On: both slots when slot 2 holds a cab, each keeping its mic; Undo puts both back.
+        shared.settings.lock().unwrap().allow_write = true;
+        {
+            let mut st = shared.state.lock().unwrap();
+            st.connected = true;
+            st.preset = Some("P".into());
+            let mk = |m: &str, mic: &str| CabPart { model: m.into(), mic: mic.into(), ..Default::default() };
+            st.slots = vec![Slot {
+                id: "cab1".into(),
+                kind: "cab".into(),
+                block: 62,
+                label: "Cab 1".into(),
+                present: Some(true),
+                mode: "DYNA-CAB".into(),
+                parts: vec![mk("4x12 1960TV", "Dynamic 1"), mk("4x12 CITRUS", "Ribbon")],
+                ..Default::default()
+            }];
+        }
+        assert_eq!(load_dynacab(&shared, "4x12 Recto Straight"), Ok(2));
+        assert_eq!(*shared.outbox.lock().unwrap(), vec![(62, 85, 39), (62, 86, 39)]);
+        shared.outbox.lock().unwrap().clear();
+        undo_dynacab(&shared).unwrap();
+        assert_eq!(*shared.outbox.lock().unwrap(), vec![(62, 85, 31), (62, 89, 2), (62, 86, 34), (62, 90, 1)]);
+        // From Legacy mode: switch to DynaCab, load both slots; Undo switches back.
+        shared.outbox.lock().unwrap().clear();
+        shared.state.lock().unwrap().slots[0].mode = "LEGACY".into();
+        assert_eq!(load_dynacab(&shared, "4x12 Recto Straight"), Ok(2));
+        assert_eq!(*shared.outbox.lock().unwrap(), vec![(62, 31, 1), (62, 85, 39), (62, 86, 39)]);
+        shared.outbox.lock().unwrap().clear();
+        undo_dynacab(&shared).unwrap();
+        assert_eq!(*shared.outbox.lock().unwrap(), vec![(62, 31, 0)]);
+    }
+
+    #[test]
     fn nam_capture_parameter_per_unit() {
         assert_eq!(default_type_param("FM9", "nam"), fx::PARAM_NAM_CAPTURE);
         assert_eq!(type_param_candidates("Axe-Fx III", "nam"), vec![0, fx::PARAM_NAM_CAPTURE, 1, 11, 6]);
@@ -1343,6 +1577,8 @@ mod tests {
             nam: Mutex::new(Default::default()),
             learned: Mutex::new(HashMap::new()),
             config: None,
+            outbox: Mutex::new(Vec::new()),
+            undo_cab: Mutex::new(None),
         }
     }
 

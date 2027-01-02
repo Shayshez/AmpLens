@@ -49,6 +49,7 @@ pub const FUNC_PARAM: u8 = 0x01;
 pub const SUB_GET_PARAM_DISPLAY: u8 = 0x10;
 pub const SUB_BLOCK_STRING: u8 = 0x1F;
 /// Sent by the unit on its own when a parameter changes (same layout as 0x10, text = list index).
+/// From the host, the same sub-function sets a parameter (see set_param_ordinal).
 pub const SUB_PARAM_CHANGED: u8 = 0x09;
 /// Sent while an editor reads a whole block (same layout as 0x10, text = display name).
 pub const SUB_PARAM_DUMP: u8 = 0x1A;
@@ -168,6 +169,29 @@ pub fn query_param_display(device: Device, block: u16, param: u16) -> Vec<u8> {
     let (bl, bh) = split14(block);
     let (pl, ph) = split14(param);
     frame(device, FUNC_PARAM, &[SUB_GET_PARAM_DISPLAY, 0x00, bl, bh, pl, ph])
+}
+
+/// Set a list parameter (a model, a DynaCab, a mic) to the entry at `ordinal`, in the
+/// current preset's edit buffer: nothing is saved. Undocumented; the layout is from the
+/// open-source ForgeFX project (forgefx-midi, Apache 2.0), which checked it against editor
+/// captures on the Axe-Fx III, FM3 and FM9:
+/// `F0 00 01 74 dd 01 09 00 <block:2> <param:2> <float32(ordinal):5 septets, LSB first> 00 00 00 00 cs F7`
+pub fn set_param_ordinal(device: Device, block: u16, param: u16, ordinal: u32) -> Vec<u8> {
+    let (bl, bh) = split14(block);
+    let (pl, ph) = split14(param);
+    let bits = (ordinal as f32).to_bits();
+    let v = [
+        (bits & 0x7F) as u8,
+        ((bits >> 7) & 0x7F) as u8,
+        ((bits >> 14) & 0x7F) as u8,
+        ((bits >> 21) & 0x7F) as u8,
+        ((bits >> 28) & 0x7F) as u8,
+    ];
+    frame(
+        device,
+        FUNC_PARAM,
+        &[SUB_PARAM_CHANGED, 0x00, bl, bh, pl, ph, v[0], v[1], v[2], v[3], v[4], 0, 0, 0, 0],
+    )
 }
 
 /// Ask an Amp block which model it is running on its current channel.
@@ -447,6 +471,21 @@ pub fn build_param_display_reply(device: Device, block: u16, param: u16, value: 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn set_param_matches_forgefx_capture() {
+        // ForgeFX's FM9 capture: Reverb 1 (block 66) type (param 0) = ordinal 16, whose value
+        // is float32 16.0 = septets 00 00 00 0C 04.
+        let f = set_param_ordinal(Device::FM9, 66, 0, 16);
+        assert_eq!(&f[..17], &[0xF0, 0x00, 0x01, 0x74, 0x12, 0x01, 0x09, 0x00, 66, 0, 0, 0, 0x00, 0x00, 0x00, 0x0C, 0x04]);
+        assert_eq!(&f[17..21], &[0, 0, 0, 0]);
+        assert_eq!(f.len(), 23);
+        assert_eq!(f[21], checksum(&f[..21]));
+        assert_eq!(f[22], 0xF7);
+        // And byte for byte a frame from ForgeFX's tests (Axe-Fx III, Reverb 1, param 0, 65534).
+        let hex: String = set_param_ordinal(Device::AxeFxIII, 66, 0, 65534).iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(hex, "f00001741001090042000000007c7f3b040000000063f7");
+    }
+
     use super::*;
 
     #[test]

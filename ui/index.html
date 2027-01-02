@@ -129,6 +129,13 @@
         <span>MIDI port</span>
         <select id="s-port"></select>
       </label>
+
+      <label class="row">
+        <span>Let AmpLens change the Cab block
+          <small>Adds a Load button next to the suggested DynaCab on amp cards: it puts that cab in the first Cab block, in both cab slots when the preset uses two, each keeping its mic. Undo puts back what was there. A Legacy IR cab block is switched to DynaCab first, and back by Undo. Only the preset you're playing changes; nothing is saved unless you save the preset. Off = AmpLens only reads from the unit.</small>
+        </span>
+        <input type="checkbox" id="s-write">
+      </label>
       </div>
 
       <div class="s-page hidden" data-page="cards">

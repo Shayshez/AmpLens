@@ -154,3 +154,9 @@ body.collapsed .strip { background: linear-gradient(#3c3c3c, #2b2b2b); }
 .tfold { align-self: stretch; padding: 0 5px; border-radius: 3px; border: 1.5px solid #c4c4c4; background: #1a1a1a;
   color: #bdbdbd; cursor: pointer; flex: none; display: inline-flex; align-items: center; }
 .tfold.on { color: #f2c123; border-color: #f2c123; background: #000; }
+
+/* Load / Undo next to the suggested DynaCab */
+.fact-btn { font: inherit; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 2px; cursor: pointer;
+  background: linear-gradient(#3a3a3a, #2b2b2b); color: #f2c123; border: 1px solid #f2c123; }
+.fact-btn:hover { background: #000; }
+.fact-note { font-size: 11px; color: #bba24d; align-self: center; }

@@ -88,6 +88,10 @@ The button at the top collapses AmpLens to a thin strip that shows the blocks an
 
 AmpLens reads only the editor window's position and size, never what's in it, and needs no special permission for that.
 
+### Load a DynaCab
+
+Off by default. With **Let AmpLens change the Cab block** on (Settings > Unit), amp cards get a **Load** button next to the suggested DynaCab. It puts that cab in the first Cab block: in cab slot 1, and in slot 2 too when the preset uses it, each slot keeping its own mic (many presets pair two mics on one cab). **Undo** puts back the cabs and mics that were there. A Cab block in Legacy IR mode is switched to DynaCab first, and Undo switches it back to the IRs it had (the unit keeps them). Only the preset you're playing changes: nothing is saved unless you save the preset. With the setting off, AmpLens only reads from the unit.
+
 ### NAM captures
 
 For NAM Player blocks, AmpLens shows the capture's name, and, if the capture is in one of your NAM folders, the gear it captures, who made it, whether it's amp only or amp + cab, and a photo.
@@ -170,6 +174,7 @@ Names are matched loosely (case and punctuation don't matter). **Fix or add entr
 - DynaCab, speaker and mic information from the *FAS Cab Guide V1* (Audio Freqs).
 - Factory and Legacy cab names and descriptions from the Fractal Audio Wiki's *Cab models* page.
 - Which channels belong to the same amp: from Priyan Perera's amp sheet.
+- How to set a parameter on the unit (the Load button): from the open-source [ForgeFX](https://github.com/jtbgroup/forgefx-midi) project (Apache 2.0), checked against a capture of FM9-Edit.
 - Wiki links point to the community-maintained [Fractal Audio Wiki](https://wiki.fractalaudio.com).
 - The `0x01 0x10` message format was worked out by the Fractal community, as used in [AxeRecall](https://github.com/kashbi/AxeRecall) and AxeControl. AmpLens is an independent implementation and contains none of their code.
 - Built with [Tauri](https://tauri.app) and [midir](https://github.com/Boddlnagg/midir).

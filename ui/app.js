@@ -424,6 +424,62 @@ function channelBadge(ch) {
   return box;
 }
 
+// ---------- Load a DynaCab (Settings > Unit > Let AmpLens change the Cab block) ----------
+
+// The Load that Undo can take back: { preset, name }.
+let loadedCab = null;
+
+/** Load / Undo next to a suggested DynaCab, or nothing when it doesn't apply. */
+function dynacabButton(name) {
+  if (!settings || !settings.allow_write || !lastState || !lastState.connected) return null;
+  const cab = (lastState.slots || []).find((s) => s.kind === "cab" && s.present === true);
+  if (!cab) return null;
+  if (loadedCab && loadedCab.preset !== lastState.preset) loadedCab = null;
+  const parts = cab.parts || [];
+  const inSlot = (parts[0] || {}).model || "";
+  const slot2 = ((parts[1] || {}).model || "").trim();
+  const both = slot2 && !/^(none|<empty>)$/i.test(slot2);
+  const where = both ? "both cab slots of " + cab.label : "cab slot 1 of " + cab.label;
+  const same = inSlot.replace(/[^a-z0-9]/gi, "").toLowerCase() === name.replace(/[^a-z0-9]/gi, "").toLowerCase();
+  if (loadedCab) {
+    const b = el("button", "fact-btn", "Undo");
+    b.title = "Put back the cabs and mics that were in " + cab.label + " before the Load";
+    b.onclick = async () => {
+      try {
+        await invoke("undo_dynacab");
+        toast("Put back the cab that was in " + cab.label);
+      } catch (e) {
+        toast(String(e));
+      }
+      loadedCab = null;
+      render(lastState);
+    };
+    return b;
+  }
+  const squashName = (x) => x.replace(/[^a-z0-9]/gi, "").toLowerCase();
+  if (cab.mode === "DYNA-CAB" && same && (!both || squashName(slot2) === squashName(name))) {
+    const t = el("span", "fact-note", "in " + cab.label);
+    t.title = "This DynaCab is already in " + where;
+    return t;
+  }
+  const legacy = cab.mode !== "DYNA-CAB";
+  const b = el("button", "fact-btn", "Load");
+  b.title = legacy
+    ? `Switch ${cab.label} to DynaCab and put ${name} in it. Nothing is saved; Undo switches back to the Legacy IRs you had.`
+    : `Put ${name} in ${where}${both ? " (each keeps its mic)" : ""}. Nothing is saved; Undo puts back what was there.`;
+  b.onclick = async () => {
+    try {
+      const n = await invoke("load_dynacab", { name });
+      loadedCab = { preset: lastState.preset, name };
+      toast(`Loaded ${name} into ${n === 2 ? "both slots of " : ""}${cab.label}`);
+    } catch (e) {
+      toast(String(e));
+    }
+    render(lastState);
+  };
+  return b;
+}
+
 /** Folded cards show only their header and name. Saved with the settings. */
 const isFolded = (id) => !!(settings && (settings.folded || []).includes(id));
 
@@ -537,6 +593,10 @@ function renderModelCard(slot) {
       f.title = k === "controls" && kind === "drive" ? "Front-panel controls of the real pedal" : FACT_TIPS[k] || label;
       if (info.cab_from && (k === "original_cab" || k === "dynacab")) {
         f.title += `\nFrom ${info.cab_from}, another channel of the same amp (the Fractal wiki lists the cab once).`;
+      }
+      if (k === "dynacab") {
+        const btn = dynacabButton(info[k]);
+        if (btn) queueMicrotask(() => f.after(btn));
       }
       if (FACT_ICONS[k]) {
         const ic = el("span", "ficon");
@@ -1141,6 +1201,7 @@ async function openSettings() {
   $("s-poll").checked = settings.poll;
   $("s-chan").checked = settings.read_on_channel !== false;
   $("s-fx").checked = settings.read_fx_on_preset !== false;
+  $("s-write").checked = !!settings.allow_write;
   $("s-status").value = String(settings.status_ms || 1000);
   $("s-top").checked = settings.always_on_top;
   $("s-with").checked = !!settings.with_editor;
@@ -1247,6 +1308,7 @@ async function saveSettings() {
     poll: $("s-poll").checked,
     read_on_channel: $("s-chan").checked,
     read_fx_on_preset: $("s-fx").checked,
+    allow_write: $("s-write").checked,
     status_ms: parseInt($("s-status").value, 10),
     port_filter: $("s-port").value,
     always_on_top: $("s-top").checked,
@@ -1303,7 +1365,7 @@ async function init() {
   $("s-close").onclick = () => $("settings").classList.add("hidden");
   for (const b of document.querySelectorAll(".s-tab")) b.onclick = () => showSettingsTab(b.dataset.tab);
   $("s-calibrate").onclick = calibrateEditor;
-  for (const id of ["s-poll", "s-chan", "s-fx", "s-status", "s-port", "s-top", "s-log", "s-demo", "s-fit", "s-dock", "s-scale", "s-with", "s-autohide", "s-peek", "s-minwith"]) {
+  for (const id of ["s-poll", "s-chan", "s-fx", "s-write", "s-status", "s-port", "s-top", "s-log", "s-demo", "s-fit", "s-dock", "s-scale", "s-with", "s-autohide", "s-peek", "s-minwith"]) {
     $(id).addEventListener("change", saveSettings);
   }
   $("s-folder").onclick = () => invoke("open_data_folder");

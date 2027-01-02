@@ -82,6 +82,18 @@ fn calibrate_editor(app: AppHandle, shared: State<Arc<Shared>>) -> Result<Settin
     Ok(s)
 }
 
+/// Load a DynaCab into the first Cab block (Settings > Unit must allow it).
+#[tauri::command]
+fn load_dynacab(shared: State<Arc<Shared>>, name: String) -> Result<usize, String> {
+    engine::load_dynacab(&shared, &name)
+}
+
+/// Put back what the last Load replaced.
+#[tauri::command]
+fn undo_dynacab(shared: State<Arc<Shared>>) -> Result<(), String> {
+    engine::undo_dynacab(&shared)
+}
+
 /// Collapse AmpLens to a thin strip, or open it again.
 #[tauri::command]
 fn set_collapsed(app: AppHandle, shared: State<Arc<Shared>>, collapsed: bool) {
@@ -310,6 +322,8 @@ fn main() {
                 nam: Mutex::new(nam::NamLib::default()),
                 learned: Mutex::new(engine::load_learned(cfg.as_deref())),
                 config: cfg.clone(),
+                outbox: Mutex::new(Vec::new()),
+                undo_cab: Mutex::new(None),
             });
             app.manage(shared.clone());
             rescan_nam_in_background(handle.clone(), shared.clone());
@@ -329,7 +343,7 @@ fn main() {
             get_user_photo, save_photo_data, save_photo_url, paste_photo, remove_user_photo, restore_user_photo,
             set_no_photo, list_user_photos, get_models, refresh_models, copy_text,
             get_nam_status, add_nam_folder, remove_nam_folder, rescan_nam, get_nam_image,
-            editor_size, calibrate_editor, set_collapsed
+            editor_size, calibrate_editor, set_collapsed, load_dynacab, undo_dynacab
         ])
         .build(tauri::generate_context!())
         .expect("error while running AmpLens")
