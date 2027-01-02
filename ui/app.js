@@ -211,13 +211,6 @@ async function resetPhoto(model) {
   toast("Back to the default photo", { label: "Undo", run: () => undoPhoto(model) });
 }
 
-async function noPhoto(model) {
-  await invoke("set_no_photo", { model });
-  userPhotos.set(nameKey(model), "none");
-  redraw();
-  toast("Photo hidden", { label: "Undo", run: () => undoPhoto(model) });
-}
-
 async function undoPhoto(model) {
   try {
     await invoke("restore_user_photo", { model });
@@ -294,7 +287,6 @@ function photoFrame(kind, model, info, variant = "hero") {
   }
   const actions = el("div", "photo-actions");
   actions.append(linkEl("Paste", () => pastePhoto(model)));
-  if (photo && variant === "hero") actions.append(linkEl("No photo", () => noPhoto(model)));
   if (userPhotos.get(key)) actions.append(linkEl("Reset", () => resetPhoto(model)));
   frame.append(actions);
   makeDropTarget(frame, model);
@@ -432,8 +424,27 @@ function channelBadge(ch) {
   return box;
 }
 
+/** Folded cards show only their header and name. Saved with the settings. */
+const isFolded = (id) => !!(settings && (settings.folded || []).includes(id));
+
+async function setFolded(ids, fold) {
+  const set = new Set(settings.folded || []);
+  for (const id of ids) fold ? set.add(id) : set.delete(id);
+  settings.folded = [...set];
+  await invoke("set_settings", { settings });
+  render(lastState);
+}
+
 function cardHead(slot, card) {
   const head = el("div", "card-head");
+  const folded = isFolded(slot.id);
+  card.classList.toggle("folded", folded);
+  head.title = (folded ? "Click to open" : "Click to fold") + ". Option/Alt-click: all " + slot.kind + " cards.";
+  head.onclick = (e) => {
+    if (e.target.closest("a, button")) return;
+    const ids = e.altKey ? (lastState.slots || []).filter((s) => s.kind === slot.kind).map((s) => s.id) : [slot.id];
+    setFolded(ids, !folded);
+  };
   const left = el("div", "card-label");
   left.append(el("span", "slot", slot.label));
   if (slot.channel && slot.present !== false) left.append(channelBadge(slot.channel));
@@ -447,6 +458,9 @@ function cardHead(slot, card) {
   } else if (slot.kind === "cab" && slot.mode) {
     head.append(el("span", "flag", slot.mode === "LEGACY" ? "Legacy IR" : "DynaCab"));
   }
+  const chev = el("span", "fold-chev");
+  chev.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  head.append(chev);
   card.append(head);
 }
 
@@ -508,7 +522,7 @@ function renderModelCard(slot) {
         // The best match on the card; all of them under More.
         const c = info[k][0];
         if (!c) continue;
-        const f = el("div", "fact hint ir");
+        const f = el("div", "fact hint ir f-factory_cabs");
         f.title = `${FACT_TIPS[k]}\n\n${c.about || ""}` + (info[k].length > 1 ? `\n\n${info[k].length - 1} more under More.` : "");
         const ic = el("span", "ficon");
         ic.innerHTML = FACT_ICONS[k];
@@ -519,8 +533,8 @@ function renderModelCard(slot) {
         facts.append(f);
         continue;
       }
-      const f = el("div", style ? `fact ${style}` : "fact");
-      f.title = FACT_TIPS[k] || label;
+      const f = el("div", (style ? `fact ${style}` : "fact") + ` f-${k}`);
+      f.title = k === "controls" && kind === "drive" ? "Front-panel controls of the real pedal" : FACT_TIPS[k] || label;
       if (info.cab_from && (k === "original_cab" || k === "dynacab")) {
         f.title += `\nFrom ${info.cab_from}, another channel of the same amp (the Fractal wiki lists the cab once).`;
       }
@@ -784,15 +798,42 @@ async function moveKind(kind, before) {
   render(lastState);
 }
 
+/** Is this block's card showing? Auto: the blocks that are on; otherwise the ones picked. */
+function isShown(s) {
+  if (!settings) return false;
+  return settings.auto_show ? s.present === true && !s.bypassed : settings.show.includes(s.id);
+}
+
 function renderChips(state) {
   const box = $("chips");
   box.replaceChildren();
   const slots = state.slots || [];
   box.classList.toggle("hidden", slots.length === 0);
+  // Auto: show the blocks that are on, following presets, scenes and channels.
+  const auto = el("button", "tauto" + (settings && settings.auto_show ? " on" : ""), "AUTO");
+  auto.title = settings && settings.auto_show
+    ? "Showing the blocks that are on. Click to pick blocks yourself."
+    : "Show the blocks that are on, following preset, scene and channel changes";
+  auto.onclick = async () => {
+    settings.auto_show = !settings.auto_show;
+    await invoke("set_settings", { settings });
+    render(lastState);
+  };
+  box.append(auto);
+  // Fold or open all the cards shown.
+  const shownIds = slots.filter(isShown).map((s) => s.id);
+  const anyOpen = shownIds.some((id) => !isFolded(id));
+  const fold = el("button", "tfold" + (anyOpen ? "" : " on"));
+  fold.innerHTML = anyOpen
+    ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5-5 5 5"/><path d="m7 20 5-5 5 5" opacity=".5"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9 5 5 5-5"/><path d="m7 4 5 5 5-5" opacity=".5"/></svg>';
+  fold.title = anyOpen ? "Fold all cards (click a card's header to fold just that one)" : "Open all cards";
+  fold.onclick = () => setFolded(shownIds, anyOpen);
+  box.append(fold);
   for (const kind of kindOrder()) {
     // Only blocks in this preset, plus any turned on (so they can be turned off again).
     const all = slots.filter((s) => s.kind === kind);
-    const group = all.filter((s) => s.present !== false || (settings && settings.show.includes(s.id)));
+    const group = all.filter((s) => s.present !== false || (settings && !settings.auto_show && settings.show.includes(s.id)));
     if (!group.length) continue;
     const g = el("div", "tgroup kind-" + kind);
     // Drag a group onto another to put it before that one.
@@ -822,11 +863,13 @@ function renderChips(state) {
     icon.title = { amp: "Amps", drive: "Drives", cab: "Cabs", nam: "NAM Players" }[kind];
     g.append(icon);
     group.forEach((s) => {
-      const on = settings && settings.show.includes(s.id);
-      const b = el("button", "tnum" + (on ? " on" : "") + (s.present === false ? " absent" : ""), String(all.indexOf(s) + 1));
-      b.title = `${s.label}: ` + (s.present === false ? "not in this preset" : on ? "click to hide" : "click to show");
+      const on = isShown(s);
+      const b = el("button", "tnum" + (on ? " on" : "") + (s.present === false ? " absent" : "") + (s.bypassed ? " byp" : ""), String(all.indexOf(s) + 1));
+      b.title = `${s.label}: ` + (s.present === false ? "not in this preset" : (s.bypassed ? "bypassed, " : "") + (on ? "click to hide" : "click to show"));
       b.onclick = async () => {
-        const show = new Set(settings.show);
+        // Picking a block by hand leaves Auto, starting from what Auto was showing.
+        const show = new Set(settings.auto_show ? slots.filter(isShown).map((x) => x.id) : settings.show);
+        settings.auto_show = false;
         on ? show.delete(s.id) : show.add(s.id);
         settings.show = slots.map((x) => x.id).filter((id) => show.has(id));
         await invoke("set_settings", { settings });
@@ -853,13 +896,13 @@ function render(state) {
   const main = $("amps");
   const scroll = main.scrollTop;
   main.replaceChildren();
-  const shown = (state.slots || []).filter((s) => settings && settings.show.includes(s.id));
+  const shown = (state.slots || []).filter(isShown);
   if (!state.slots || state.slots.length === 0) {
     main.append(el("div", "empty", state.connected ? "Waiting for the unit..." : idleReason || "Connect your FM9, FM3 or Axe-Fx III over USB."));
     return;
   }
   if (!shown.length) {
-    main.append(el("div", "empty", "Pick what to show with the buttons above."));
+    main.append(el("div", "empty", settings && settings.auto_show ? "All blocks are bypassed." : "Pick what to show with the buttons above, or press AUTO."));
     return;
   }
   const order = kindOrder();
@@ -928,7 +971,7 @@ function renderStrip(state) {
   $("strip-dot").className = "dot" + (state && state.connected ? " on" : state && state.demo ? " demo" : "");
   const box = $("strip-tiles");
   box.replaceChildren();
-  const slots = ((state && state.slots) || []).filter((s) => settings && settings.show.includes(s.id) && s.present !== false);
+  const slots = ((state && state.slots) || []).filter((s) => isShown(s) && s.present !== false);
   const order = kindOrder();
   slots.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   let name = "";
@@ -967,7 +1010,7 @@ function onState(state) {
 function pasteTargetModel() {
   if (galleryOpen) return galleryHover;
   if (hoveredKey) return hoveredKey;
-  const slots = ((lastState && lastState.slots) || []).filter((s) => settings.show.includes(s.id) && s.present !== false);
+  const slots = ((lastState && lastState.slots) || []).filter((s) => isShown(s) && s.present !== false);
   for (const s of slots) {
     if (s.model) return s.model;
     const p = (s.parts || []).find((x) => x.model);
@@ -1056,7 +1099,6 @@ function renderGallery() {
       }
     }));
     acts.append(linkEl("Paste", () => pastePhoto(m.model)));
-    if (photo) acts.append(linkEl("None", () => noPhoto(m.model)));
     if (userPhotos.get(key)) {
       acts.append(linkEl("Reset", () => resetPhoto(m.model)));
       row.classList.add("mine");

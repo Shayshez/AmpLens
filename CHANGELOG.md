@@ -3,6 +3,8 @@
 ## 0.3.2 (1 January 2027)
 
 ### New
+- **Fold cards** (thanks to Priyan Perera): click a card's header to fold it to its name, Option/Alt-click to fold all cards of that kind, or use the button next to AUTO to fold or open them all.
+- **AUTO button** (thanks to Blee9898): shows the cards of the blocks that are on, and follows preset, scene and channel changes, instead of the blocks you picked. Click a block number to go back to picking them yourself.
 - **Next to the editor** (Settings > Window, off by default). AmpLens can take the height of the FM9-Edit, FM3-Edit or Axe-Edit III window, sit against its side and move with it. It can also scale with the editor: FM9-Edit zooms its whole window when you resize it, and AmpLens follows (set the editor to 1:1 and click Calibrate first).
 - **Collapses to a thin strip** at the editor's side: the button at the top, or Auto-hide (collapses when the mouse leaves, opens on hover). The strip shows the blocks and the amp's name. Open on preset change shows AmpLens for a few seconds when you change preset.
 - **Minimize with the editor** (Settings > Window): when you minimize the editor, AmpLens goes to the Dock (or taskbar) with it, and comes back when the editor does.
@@ -13,6 +15,8 @@
 - **Channels of the same amp go together** (thanks to Priyan Perera). The Fractal Wiki often lists the cab only for one channel of an amp; now every channel shows it, with a note saying which channel it came from. All channels of an amp also share one photo, and a photo you give one channel shows on all of them. The groups come from Priyan's amp sheet.
 
 ### Changed
+- **The key facts have their own colour** (thanks to Priyan Perera): the original cab is orange and the suggested DynaCab yellow, so they're easy to spot.
+- **The "No photo" button is gone**: with the photo library as it is now, replacing a photo (paste or drop) makes more sense than hiding it. A photo hidden before stays hidden until you click Reset.
 - **Looks like FM9-Edit.** The editor's greys and block colours, black value fields, square corners, and the channel shown as A B C D with the active one lit. The block buttons look like the blocks in the editor's grid (thanks to Priyan Perera for the idea). A black top bar holds AmpLens's name and buttons, and on a Mac the title bar looks like the editor's too, so the two line up when AmpLens sits next to it.
 - **A new app icon**: an amp head with a magnifying glass over one of its knobs, in FM9-Edit's yellow. A small version sits in the top bar, next to the name, now set in the Audiowide font.
 - **Icons instead of labels** on the amp card (cab, DynaCab, tubes...), each with a tooltip.
@@ -20,6 +24,8 @@
 - **Fractal's own models** (FAS amps and drives) show a generic amp head or pedal with the Fractal logo, so their cards keep the same proportions as the others.
 
 ### Fixed
+- A drive's controls tooltip said "of the real amp"; it now says "pedal".
+- **NAM capture names on the Axe-Fx III.** The Axe-Fx III keeps the capture name in a different parameter from the FM9, so AmpLens showed the Bass knob ("5.00") as the name. It now looks for the right parameter and remembers it (thanks to Blee9898).
 - **Runs on macOS 10.15 (Catalina).** AmpLens used to require macOS 11.
 - **A unit switched on after AmpLens opened is now found on a Mac.** Before, AmpLens could keep saying no unit was connected until it was restarted.
 

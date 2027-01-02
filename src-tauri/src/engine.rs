@@ -36,6 +36,11 @@ pub struct Settings {
     pub demo: bool,
     /// Which blocks to show (and ask about): "amp1", "drive2", "cab1", ...
     pub show: Vec<String>,
+    /// Show the blocks that are on (in the preset and not bypassed), following preset, scene
+    /// and channel changes, instead of the fixed list in `show`.
+    pub auto_show: bool,
+    /// Cards folded to their header (slot ids).
+    pub folded: Vec<String>,
     /// Ask for the model when a scene / channel change lands on a channel not seen yet.
     /// On the unit this can undo unsaved scene edits unless Scene Revert is on.
     pub read_on_channel: bool,
@@ -86,6 +91,8 @@ impl Default for Settings {
             log: false,
             demo: false,
             show: default_show(),
+            auto_show: false,
+            folded: Vec::new(),
             read_on_channel: true,
             read_fx_on_preset: true,
             nam_folders: Vec::new(),
@@ -282,6 +289,10 @@ fn resolve_list(shared: &Shared, device: &str, kind: &str, pd: &fx::ParamDisplay
 fn default_type_param(device: &str, kind: &str) -> u16 {
     match (kind, device) {
         ("drive", _) => fx::PARAM_DRIVE_TYPE,
+        // NAM Player capture: parameter 10 on the FM9. On an Axe-Fx III Turbo parameter 10 is
+        // Bass (a tester saw "5.00" as the capture name), so try 0 there, as for the amp type.
+        ("nam", "Axe-Fx III") => 0,
+        ("nam", _) => fx::PARAM_NAM_CAPTURE,
         (_, "Axe-Fx III") => 0,
         (_, "FM3") => 6,
         _ => fx::PARAM_AMP_TYPE,
@@ -291,8 +302,13 @@ fn default_type_param(device: &str, kind: &str) -> u16 {
 /// Parameters worth trying for the type, in order.
 fn type_param_candidates(device: &str, kind: &str) -> Vec<u16> {
     let mut c = vec![default_type_param(device, kind)];
-    for p in [fx::PARAM_AMP_TYPE, 0, 6] {
-        if kind == "amp" && !c.contains(&p) {
+    let more: &[u16] = match kind {
+        "amp" => &[fx::PARAM_AMP_TYPE, 0, 6],
+        "nam" => &[fx::PARAM_NAM_CAPTURE, 0, 1, 11, 6],
+        _ => &[],
+    };
+    for &p in more {
+        if !c.contains(&p) {
             c.push(p);
         }
     }
@@ -522,6 +538,15 @@ fn restore_from_cache(app: &AppHandle, shared: &Shared, blocks: Vec<u16>) -> Vec
         }
     });
     left
+}
+
+/// The blocks to show and read: the ones that are on (Auto), or the ones picked.
+pub fn shown_ids(settings: &Settings, slots: &[Slot]) -> Vec<String> {
+    if settings.auto_show {
+        slots.iter().filter(|s| s.present == Some(true) && !s.bypassed).map(|s| s.id.clone()).collect()
+    } else {
+        settings.show.clone()
+    }
 }
 
 /// What the main loop should read after a message: everything shown, or some blocks.
@@ -853,7 +878,7 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
     let mut pending_blocks: Vec<u16> = Vec::new();
     let mut pending_probes: Vec<(u16, u16)> = Vec::new();
     let mut last_upload: Option<Instant> = None;
-    let mut shown: Vec<String> = settings.show.clone();
+    let mut shown: Vec<String> = shown_ids(&settings, &shared.state.lock().unwrap().slots);
 
     loop {
         // 1. Handle what the unit sent, for at most ~50 ms. With FM9-Edit open the unit
@@ -909,14 +934,21 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                     queries.push(fx::query_patch_name(device));
                 }
                 // Models: only on events (see above), never on a timer.
-                let newly: Vec<String> = now_settings.show.iter().filter(|id| !shown.contains(id)).cloned().collect();
-                shown = now_settings.show.clone();
+                let slots = shared.state.lock().unwrap().slots.clone();
+                let show_now = shown_ids(&now_settings, &slots);
+                let newly: Vec<String> = show_now.iter().filter(|id| !shown.contains(id)).cloned().collect();
+                shown = show_now.clone();
                 if shared.refresh.swap(false, Ordering::SeqCst) {
                     read_all = true;
                 }
-                let slots = shared.state.lock().unwrap().slots.clone();
+                // A block picked by hand is read right away. One that Auto shows because a
+                // scene or channel turned it on goes the usual way: from memory if seen before.
                 for s in slots.iter().filter(|s| newly.contains(&s.id)) {
-                    to_read.insert(s.block);
+                    if now_settings.auto_show {
+                        pending_blocks.push(s.block);
+                    } else {
+                        to_read.insert(s.block);
+                    }
                 }
                 if read_all {
                     read_all = false;
@@ -969,7 +1001,7 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                 // What's in the cab: DynaCab cabs and mics, or the bank and number of Legacy IRs.
                 for k in detail {
                     let block = k - CAB_DETAIL;
-                    if slots.iter().any(|s| s.block == block && now_settings.show.contains(&s.id) && s.present != Some(false)) {
+                    if slots.iter().any(|s| s.block == block && show_now.contains(&s.id) && s.present != Some(false)) {
                         let legacy = shared.state.lock().unwrap().slots.iter().any(|s| s.block == block && s.mode == "LEGACY");
                         let params: Vec<u16> = if legacy {
                             fx::PARAM_CAB_IR_BANK.iter().chain(fx::PARAM_CAB_IR_NUM.iter()).copied().collect()
@@ -984,10 +1016,10 @@ fn connect_and_serve(app: &AppHandle, shared: &Arc<Shared>, settings: &Settings)
                 if !to_read.is_empty() {
                     let dname = device_name(&shared);
                     for s in slots.iter().filter(|s| {
-                        to_read.contains(&s.block) && now_settings.show.contains(&s.id) && s.present != Some(false)
+                        to_read.contains(&s.block) && show_now.contains(&s.id) && s.present != Some(false)
                     }) {
                         if s.kind == "nam" {
-                            queries.push(fx::query_param_display(device, s.block, fx::PARAM_NAM_CAPTURE));
+                            queries.push(fx::query_param_display(device, s.block, type_param(&shared, &dname, "nam")));
                         }
                         match Kind::parse(&s.kind) {
                             Some(Kind::Amp) => queries.push(fx::query_param_display(device, s.block, type_param(&shared, &dname, "amp"))),
@@ -1052,10 +1084,27 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
     let mut need = Need::default();
     match msg {
         fx::Message::ParamDisplay(pd) if fx::NAM_BLOCKS.contains(&pd.block) => {
-            if pd.param != fx::PARAM_NAM_CAPTURE {
+            let device = device_name(shared);
+            let wanted = type_param(shared, &device, "nam");
+            if pd.param != wanted && !learn_type_param(shared, &device, "nam", &pd, &[]) {
                 return need;
             }
             let text = pd.text.trim().to_string();
+            if looks_like_value(&text) {
+                // A setting (Bass, Level...), not the capture: this unit keeps it in another
+                // parameter. Ask the next likely one.
+                if let Some(next) = mark_type_param_bad(shared, &device, "nam", pd.param) {
+                    need.probe.push((pd.block, next));
+                }
+                publish(app, shared, |st| {
+                    if let Some(slot) = st.slots.iter_mut().find(|s| s.block == pd.block) {
+                        slot.model = "Reading the capture name...".into();
+                        slot.info = None;
+                        slot.stale = false;
+                    }
+                });
+                return need;
+            }
             // The display text is the capture name. A bare number would be a slot index.
             let name = if text.is_empty() {
                 return need;
@@ -1263,6 +1312,14 @@ mod tests {
         assert_eq!(cache_key(&Some("Ecstasy".into()), 58, Some('B')).as_deref(), Some("Ecstasy|58|B"));
         assert_eq!(cache_key(&None, 58, Some('B')), None);
         assert_eq!(cache_key(&Some("Ecstasy".into()), 58, None), None);
+    }
+
+    #[test]
+    fn nam_capture_parameter_per_unit() {
+        assert_eq!(default_type_param("FM9", "nam"), fx::PARAM_NAM_CAPTURE);
+        assert_eq!(type_param_candidates("Axe-Fx III", "nam"), vec![0, fx::PARAM_NAM_CAPTURE, 1, 11, 6]);
+        assert!(looks_like_value("5.00"));
+        assert!(!looks_like_value("Friedman BE100 Deluxe"));
     }
 
     #[test]

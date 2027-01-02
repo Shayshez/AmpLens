@@ -347,3 +347,11 @@ body.collapsed .strip {
 html { background: #2b2b2b; }
 body { transition: opacity .12s ease-out; }
 body.switching { opacity: 0; transition: none; }
+
+/* folded cards: header and name only */
+.card-head { cursor: pointer; }
+.fold-chev { display: inline-flex; color: var(--faint); margin-left: auto; transition: transform .15s; flex: none; }
+.card.folded .fold-chev { transform: rotate(-90deg); }
+.card.folded > :not(.card-head):not(.title) { display: none !important; }
+.card.folded .title .model { display: none; }
+.card.folded .title { margin-top: 4px; }
