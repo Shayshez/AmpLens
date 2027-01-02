@@ -62,7 +62,7 @@ cargo test --workspace
 
 1. Connect the FM9 or Axe-Fx III over USB and start AmpLens. The dot turns green when it finds the unit.
 2. Pick a preset. The window shows the real amp, drives and cab.
-3. The buttons under the preset name choose what to show: amps, drives and cabs, by number. Dimmed numbers aren't in the current preset. **AUTO** shows the blocks that are on instead (not bypassed), and follows preset, scene and channel changes.
+3. The buttons under the preset name choose what to show: amps, drives and cabs, by number. Dimmed numbers aren't in the current preset. **AUTO** shows the blocks that are on instead (not bypassed), and follows preset, scene and channel changes. Double-click a block button to go to its card.
 4. The refresh button (or **Cmd+R**) reads the models again.
 5. The gear opens the settings, in four tabs:
    - **Unit**
@@ -190,4 +190,4 @@ AmpLens is an independent project. It is not affiliated with, endorsed by or sup
 
 ## License
 
-The code is MIT licensed. Created by Shay Shezifi, [synthesis.guru](https://synthesis.guru).
+The code is MIT licensed. Created by Shay Shezifi · [Synthesis Guru](https://synthesis.guru) · [Plum Audio](https://www.plum-audio.com).

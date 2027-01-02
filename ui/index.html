@@ -80,7 +80,7 @@
   </section>
 
   <footer>
-    <a href="#" id="credit">Created by Shay Shezifi · synthesis.guru</a>
+    <span class="credit">Created by Shay Shezifi · <a href="#" data-url="https://synthesis.guru">synthesis.guru</a> · <a href="#" data-url="https://www.plum-audio.com">Plum Audio</a></span>
   </footer>
 
   <div id="settings" class="settings hidden">
@@ -91,6 +91,7 @@
         <button class="s-tab" data-tab="cards">Cards</button>
         <button class="s-tab" data-tab="window">Window</button>
         <button class="s-tab" data-tab="other">Other</button>
+        <button class="s-tab" data-tab="about">About</button>
       </div>
 
       <div class="s-page" data-page="unit">
@@ -208,6 +209,47 @@
       <label class="row"><span>Demo when no unit is connected</span><input type="checkbox" id="s-demo"></label>
 
       <button id="s-folder" class="wide-btn">Open data folder (amps.user.json)</button>
+      </div>
+
+      <div class="s-page hidden" data-page="about">
+        <div class="about-head">
+          <img src="about-icon.png" alt="" class="about-icon">
+          <div>
+            <div class="about-name">AMP<b>LENS</b></div>
+            <div class="about-version" id="about-version"></div>
+          </div>
+        </div>
+        <p class="about-text">The real amps, drives and cabs behind the models in your Fractal preset, next to the editor.</p>
+        <div class="about-info" id="about-info"></div>
+
+        <h4 class="about-h">Quick help</h4>
+        <ul class="about-help">
+          <li><b>Block buttons</b> under the preset name pick the cards to show; double-click one to go to its card. <b>AUTO</b> shows the blocks that are on.</li>
+          <li>Click a card's header to fold it; Option/Alt-click folds all cards of that kind.</li>
+          <li>Drop or paste a photo on a card to use your own; <b>Reset</b> goes back.</li>
+          <li><b>More</b> on a card: the Fractal Wiki, forum, videos, and all the factory IRs to try.</li>
+          <li>Refresh (Cmd/Ctrl+R) reads the preset again.</li>
+          <li>Settings > Window: stick to the editor, scale with it, collapse to a strip.</li>
+        </ul>
+
+        <div class="about-links">
+          <button class="small-btn" data-url="https://github.com/Shayshez/AmpLens#readme">Help (README)</button>
+          <button class="small-btn" data-url="https://github.com/Shayshez/AmpLens/releases">Latest version</button>
+          <button class="small-btn" data-url="https://github.com/Shayshez/AmpLens/blob/main/CHANGELOG.md">What's new</button>
+          <button class="small-btn" data-url="https://github.com/Shayshez/AmpLens/issues">Report a problem</button>
+        </div>
+
+        <h4 class="about-h">Thanks</h4>
+        <p class="about-small">Amp, drive and cab information from the Fractal Audio Wiki and Yek's guides; DynaCab, speaker and mic information from the Audio Freqs FAS Cab Guide; channel groups from Priyan Perera; how to set a parameter from the open-source ForgeFX project. Fractal Audio, FM9, FM3 and Axe-Fx are trademarks of Fractal Audio Systems; AmpLens isn't made by or connected with Fractal Audio.</p>
+        <div class="about-made">
+          <div>Created by Shay Shezifi</div>
+          <div class="about-brands">
+            <a href="#" data-url="https://synthesis.guru">Synthesis Guru</a>
+            <span>·</span>
+            <a href="#" data-url="https://www.plum-audio.com">Plum Audio</a>
+          </div>
+          <div class="about-small">Open source under the MIT license.</div>
+        </div>
       </div>
 
       <button id="s-close" class="wide-btn primary">Done</button>

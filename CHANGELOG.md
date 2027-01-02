@@ -3,7 +3,9 @@
 ## 0.3.2 (1 January 2027)
 
 ### New
+- **About** (Settings > About): the version, the unit and computer (with a button that copies them for a bug report), quick help, and links to the README, the latest version, what's new and reporting a problem.
 - **Load a DynaCab** (thanks to Priyan Perera; off by default, Settings > Unit > Let AmpLens change the Cab block): a Load button next to the suggested DynaCab puts it in the first Cab block: in cab slot 1, and in slot 2 too when the preset uses it, each slot keeping its own mic. Undo puts back the cabs and mics that were there. A Cab block in Legacy IR mode is switched to DynaCab first, and Undo switches it back to its IRs. Only the preset you're playing changes; nothing is saved. This is the first thing AmpLens can change on the unit; with the setting off it only reads, as before. The message layout comes from the open-source ForgeFX project and matches a capture of FM9-Edit.
+- **Go to a card:** double-click a block button (or click a group's icon) to scroll to that card; a folded card opens, a hidden one is shown.
 - **Fold cards** (thanks to Priyan Perera): click a card's header to fold it to its name, Option/Alt-click to fold all cards of that kind, or use the button next to AUTO to fold or open them all.
 - **AUTO button** (thanks to Blee9898): shows the cards of the blocks that are on, and follows preset, scene and channel changes, instead of the blocks you picked. Click a block number to go back to picking them yourself.
 - **Next to the editor** (Settings > Window, off by default). AmpLens can take the height of the FM9-Edit, FM3-Edit or Axe-Edit III window, sit against its side and move with it. It can also scale with the editor: FM9-Edit zooms its whole window when you resize it, and AmpLens follows (set the editor to 1:1 and click Calibrate first).
@@ -25,6 +27,7 @@
 - **Fractal's own models** (FAS amps and drives) show a generic amp head or pedal with the Fractal logo, so their cards keep the same proportions as the others.
 
 ### Fixed
+- **Windows: AmpLens sits right against the editor and matches its height.** Windows adds invisible borders around a window; AmpLens now lines up its visible edge, so there's no gap and the bottoms line up.
 - **FM9-Edit showed Legacy IR numbers one lower while AmpLens was open.** AmpLens asked the unit for the IR number, and the unit's answer to that question counts from 0 and then sticks: FM9-Edit's next read showed #194 for #195 (the IR itself never changed). AmpLens no longer asks for IR numbers; it takes them from the editor's own reads and from changes. Found with a MIDI capture by Shay.
 - A drive's controls tooltip said "of the real amp"; it now says "pedal".
 - **NAM capture names on the Axe-Fx III.** The Axe-Fx III keeps the capture name in a different parameter from the FM9, so AmpLens showed the Bass knob ("5.00") as the name. It now looks for the right parameter and remembers it (thanks to Blee9898).

@@ -82,6 +82,16 @@ fn calibrate_editor(app: AppHandle, shared: State<Arc<Shared>>) -> Result<Settin
     Ok(s)
 }
 
+/// For Settings > About: the app's version and the computer it runs on.
+#[tauri::command]
+fn app_info(app: AppHandle) -> serde_json::Value {
+    serde_json::json!({
+        "version": app.package_info().version.to_string(),
+        "os": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+    })
+}
+
 /// Load a DynaCab into the first Cab block (Settings > Unit must allow it).
 #[tauri::command]
 fn load_dynacab(shared: State<Arc<Shared>>, name: String) -> Result<usize, String> {
@@ -343,7 +353,7 @@ fn main() {
             get_user_photo, save_photo_data, save_photo_url, paste_photo, remove_user_photo, restore_user_photo,
             set_no_photo, list_user_photos, get_models, refresh_models, copy_text,
             get_nam_status, add_nam_folder, remove_nam_folder, rescan_nam, get_nam_image,
-            editor_size, calibrate_editor, set_collapsed, load_dynacab, undo_dynacab
+            editor_size, calibrate_editor, set_collapsed, load_dynacab, undo_dynacab, app_info
         ])
         .build(tauri::generate_context!())
         .expect("error while running AmpLens")

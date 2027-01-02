@@ -282,10 +282,14 @@ fn place(w: &tauri::WebviewWindow, editor: Frame, height: bool, dock: bool, widt
     let new_inner_w = width.map(|lw| if mac { lw } else { lw * scale }).unwrap_or(inner.width as f64 / k);
     let out_w = new_inner_w + frame_w;
     let chrome = outer.height.saturating_sub(inner.height) as f64 / k;
+    // Windows 10/11 windows have invisible resize borders (about 7 px left, right and bottom):
+    // the editor's frame is its visible edge, so line up AmpLens's visible edge, not its outer one.
+    let (il, it, ir, ib) = invisible_borders(w);
+    let vis_w = out_w - il - ir;
     let mut x = pos.x as f64 / k;
     let mut y = pos.y as f64 / k;
     if height || dock {
-        y = editor.y;
+        y = editor.y - it;
     }
     if dock {
         let right = editor.x + editor.w;
@@ -304,10 +308,11 @@ fn place(w: &tauri::WebviewWindow, editor: Frame, height: bool, dock: bool, widt
             })
             .unwrap_or(f64::MAX);
         // Against the editor's right edge, or its left edge if AmpLens doesn't fit on the right.
-        x = if right + out_w <= screen_right + 1.0 { right } else { editor.x - out_w };
+        x = if right + vis_w <= screen_right + 1.0 { right - il } else { editor.x - vis_w - il };
     }
     if (height && editor.h > 200.0) || width.is_some() {
-        let inner_h = if height && editor.h > 200.0 { (editor.h - chrome).max(200.0) } else { inner.height as f64 / k };
+        let visible_chrome = chrome - it - ib;
+        let inner_h = if height && editor.h > 200.0 { (editor.h - visible_chrome).max(200.0) } else { inner.height as f64 / k };
         let inner_w = new_inner_w;
         if mac {
             let _ = w.set_size(tauri::LogicalSize::new(inner_w, inner_h));
@@ -320,6 +325,30 @@ fn place(w: &tauri::WebviewWindow, editor: Frame, height: bool, dock: bool, widt
     } else {
         let _ = w.set_position(tauri::PhysicalPosition::new(x.round() as i32, y.round() as i32));
     }
+}
+
+/// How far AmpLens's outer frame reaches past its visible edge: left, top, right, bottom, in
+/// pixels. Only Windows has such invisible borders.
+#[cfg(target_os = "windows")]
+fn invisible_borders(w: &tauri::WebviewWindow) -> (f64, f64, f64, f64) {
+    use win::*;
+    let Ok(h) = w.hwnd() else { return (0.0, 0.0, 0.0, 0.0) };
+    let hwnd = h.0 as isize;
+    let (mut outer, mut vis) = (Rect::default(), Rect::default());
+    unsafe {
+        if GetWindowRect(hwnd, &mut outer) == 0
+            || DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &mut vis as *mut Rect as *mut _, 16) != 0
+        {
+            return (0.0, 0.0, 0.0, 0.0);
+        }
+    }
+    let d = |a: i32, b: i32| ((a - b) as f64).clamp(0.0, 30.0);
+    (d(vis.left, outer.left), d(vis.top, outer.top), d(outer.right, vis.right), d(outer.bottom, vis.bottom))
+}
+
+#[cfg(not(target_os = "windows"))]
+fn invisible_borders(_w: &tauri::WebviewWindow) -> (f64, f64, f64, f64) {
+    (0.0, 0.0, 0.0, 0.0)
 }
 
 /// Show or hide the window's own buttons (they don't fit on the strip).

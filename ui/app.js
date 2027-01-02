@@ -492,6 +492,7 @@ async function setFolded(ids, fold) {
 }
 
 function cardHead(slot, card) {
+  card.dataset.slot = slot.id;
   const head = el("div", "card-head");
   const folded = isFolded(slot.id);
   card.classList.toggle("folded", folded);
@@ -864,6 +865,40 @@ function isShown(s) {
   return settings.auto_show ? s.present === true && !s.bypassed : settings.show.includes(s.id);
 }
 
+// A block button clicked a moment ago: { id, timer } (see renderChips).
+let chipClick = null;
+
+/** Scroll to a block's card, open it if folded, and flash it. */
+function scrollToCard(id) {
+  const card = document.querySelector(`.card[data-slot="${id}"]`);
+  if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+  card.classList.remove("flash");
+  void card.offsetWidth;
+  card.classList.add("flash");
+}
+
+/** Double-click on a block button: show its card (and open it) and go there. */
+async function goToCard(s) {
+  let changed = false;
+  if (!isShown(s) && s.present !== false) {
+    const show = new Set(settings.auto_show ? (lastState.slots || []).filter(isShown).map((x) => x.id) : settings.show);
+    show.add(s.id);
+    settings.auto_show = false;
+    settings.show = (lastState.slots || []).map((x) => x.id).filter((id) => show.has(id));
+    changed = true;
+  }
+  if (isFolded(s.id)) {
+    settings.folded = (settings.folded || []).filter((id) => id !== s.id);
+    changed = true;
+  }
+  if (changed) {
+    await invoke("set_settings", { settings });
+    render(lastState);
+  }
+  requestAnimationFrame(() => scrollToCard(s.id));
+}
+
 function renderChips(state) {
   const box = $("chips");
   box.replaceChildren();
@@ -920,13 +955,28 @@ function renderChips(state) {
     });
     const icon = el("span", "ticon");
     icon.innerHTML = ICONS[kind];
-    icon.title = { amp: "Amps", drive: "Drives", cab: "Cabs", nam: "NAM Players" }[kind];
+    icon.title = { amp: "Amps", drive: "Drives", cab: "Cabs", nam: "NAM Players" }[kind] + ": click to go to the first card";
+    icon.onclick = () => {
+      const first = all.find(isShown);
+      if (first) scrollToCard(first.id);
+    };
     g.append(icon);
     group.forEach((s) => {
       const on = isShown(s);
       const b = el("button", "tnum" + (on ? " on" : "") + (s.present === false ? " absent" : "") + (s.bypassed ? " byp" : ""), String(all.indexOf(s) + 1));
-      b.title = `${s.label}: ` + (s.present === false ? "not in this preset" : (s.bypassed ? "bypassed, " : "") + (on ? "click to hide" : "click to show"));
-      b.onclick = async () => {
+      b.title = `${s.label}: ` + (s.present === false ? "not in this preset" : (s.bypassed ? "bypassed, " : "") + (on ? "click to hide" : "click to show") + ", double-click to go to its card");
+      // One click shows or hides; a second click right after goes to the card instead.
+      b.onclick = () => {
+        if (chipClick && chipClick.id === s.id) {
+          clearTimeout(chipClick.timer);
+          chipClick = null;
+          goToCard(s);
+          return;
+        }
+        if (chipClick) clearTimeout(chipClick.timer);
+        chipClick = { id: s.id, timer: setTimeout(() => { chipClick = null; toggle(); }, 230) };
+      };
+      const toggle = async () => {
         // Picking a block by hand leaves Auto, starting from what Auto was showing.
         const show = new Set(settings.auto_show ? slots.filter(isShown).map((x) => x.id) : settings.show);
         settings.auto_show = false;
@@ -1274,6 +1324,37 @@ async function calibrateEditor() {
 function showSettingsTab(tab) {
   for (const b of document.querySelectorAll(".s-tab")) b.classList.toggle("on", b.dataset.tab === tab);
   for (const p of document.querySelectorAll(".s-page")) p.classList.toggle("hidden", p.dataset.page !== tab);
+  if (tab === "about") renderAbout();
+}
+
+/** Settings > About: version, the unit and the computer (handy in a bug report). */
+async function renderAbout() {
+  let info = {};
+  try { info = await invoke("app_info"); } catch (_) { /* preview */ }
+  $("about-version").textContent = "Version " + (info.version || "?");
+  const os = { macos: "macOS", windows: "Windows", linux: "Linux" }[info.os] || info.os || "";
+  const st = lastState || {};
+  const port = st.port && st.port !== st.device ? " on " + st.port : "";
+  const unit = st.connected ? `${st.device || "Unit"}${port}` : st.demo ? "Demo (no unit)" : "No unit connected";
+  const arch = info.os === "macos" ? { aarch64: "Apple Silicon", x86_64: "Intel" }[info.arch] || info.arch : info.arch;
+  const box = $("about-info");
+  box.replaceChildren();
+  for (const [k, v] of [["Unit", unit], ["Computer", [os, arch && `(${arch})`].filter(Boolean).join(" ")]]) {
+    const row = el("div", "about-row");
+    row.append(el("span", "k", k), el("span", "v", v));
+    box.append(row);
+  }
+  const copy = el("button", "small-btn", "Copy for a bug report");
+  copy.onclick = async () => {
+    const text = `AmpLens ${info.version || "?"} · ${unit} · ${os} ${arch || ""}`.trim();
+    try {
+      await invoke("copy_text", { text });
+      toast("Copied: " + text);
+    } catch (e) {
+      toast(String(e));
+    }
+  };
+  box.append(copy);
 }
 
 let namFolderCount = null; // null until known
@@ -1385,13 +1466,15 @@ async function init() {
     refreshNamStatus();
     redraw();
   });
-  $("credit").onclick = (e) => { e.preventDefault(); openUrl("https://synthesis.guru"); };
   $("log-clear").onclick = () => { logLines.length = 0; $("log-lines").textContent = ""; };
   $("log-copy").onclick = () => navigator.clipboard.writeText(logLines.join("\n"));
   $("amps").addEventListener("mouseleave", () => { hoveredKey = null; });
 
   // Collapsing: the button, a click on the strip, and hovering (with Auto-hide).
   $("collapse-btn").onclick = () => { reCollapse = false; setCollapsed(true); };
+  for (const b of document.querySelectorAll("[data-url]")) {
+    b.addEventListener("click", (e) => { e.preventDefault(); openUrl(b.dataset.url); });
+  }
   $("strip").addEventListener("click", () => { clearTimeout(hoverTimer); openStrip(false); });
   document.documentElement.addEventListener("mouseenter", () => {
     pointerInside = true;
