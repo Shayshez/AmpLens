@@ -50,6 +50,7 @@
   </header>
   <nav id="chips" class="chips hidden"></nav>
 
+  <div id="update-bar" class="update-bar hidden"></div>
   <main id="amps"></main>
 
   <section id="gallery" class="gallery hidden">
@@ -207,6 +208,8 @@
       </div>
 
       <label class="row"><span>Demo when no unit is connected</span><input type="checkbox" id="s-demo"></label>
+      <label class="row"><span>Check for a new version at startup<small>Asks GitHub once when AmpLens starts. Nothing is downloaded without you.</small></span><input type="checkbox" id="s-updates"></label>
+      <label class="row"><span>Tell me about beta versions too<small>Betas have the newest features first, and sometimes new bugs.</small></span><input type="checkbox" id="s-betas"></label>
 
       <button id="s-folder" class="wide-btn">Open data folder (amps.user.json)</button>
       </div>
@@ -217,6 +220,7 @@
           <div>
             <div class="about-name">AMP<b>LENS</b></div>
             <div class="about-version" id="about-version"></div>
+            <div class="about-update"><button class="small-btn" id="about-check">Check for updates</button> <span id="about-update"></span></div>
           </div>
         </div>
         <p class="about-text">The real amps, drives and cabs behind the models in your Fractal preset, next to the editor.</p>
@@ -233,6 +237,7 @@
         </ul>
 
         <div class="about-links">
+          <button class="small-btn" data-url="https://amplens.shezifi.com">Website</button>
           <button class="small-btn" data-url="https://github.com/Shayshez/AmpLens#readme">Help (README)</button>
           <button class="small-btn" data-url="https://github.com/Shayshez/AmpLens/releases">Latest version</button>
           <button class="small-btn" data-url="https://github.com/Shayshez/AmpLens/blob/main/CHANGELOG.md">What's new</button>

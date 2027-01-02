@@ -74,6 +74,11 @@ pub struct Settings {
     pub peek_on_preset: bool,
     /// Minimize AmpLens when the editor is minimized, and bring it back with the editor.
     pub minimize_with_editor: bool,
+    /// Ask GitHub once at startup whether a newer version is out (the only thing AmpLens
+    /// looks up online by itself).
+    pub check_updates: bool,
+    /// Count beta versions (GitHub pre-releases) as new versions too.
+    pub beta_updates: bool,
 }
 
 pub fn default_card_items() -> Vec<String> {
@@ -111,6 +116,8 @@ impl Default for Settings {
             auto_hide: false,
             peek_on_preset: false,
             minimize_with_editor: false,
+            check_updates: true,
+            beta_updates: false,
         }
     }
 }
@@ -1383,10 +1390,19 @@ fn handle(app: &AppHandle, shared: &Shared, msg: fx::Message) -> Need {
                         if pd.param == fx::PARAM_CAB_MODE {
                             let (_, m) = resolve(&pd, &modes);
                             if !m.is_empty() {
+                                // The Legacy bank and number don't apply to DynaCabs.
+                                if m == "DYNA-CAB" {
+                                    for part in slot.parts.iter_mut() {
+                                        part.bank.clear();
+                                        part.number = None;
+                                    }
+                                }
                                 slot.mode = m;
                             }
                         } else if let Some(i) = fx::PARAM_CAB_DYNA.iter().position(|p| *p == pd.param) {
                             let (index, name) = dyna.clone().unwrap_or_default();
+                            slot.parts[i].bank.clear();
+                            slot.parts[i].number = None;
                             if !name.is_empty() {
                                 slot.parts[i].info = db.cabs.lookup(&name);
                                 slot.parts[i].model = name;

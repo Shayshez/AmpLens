@@ -2,9 +2,9 @@
 
 A small floating window for **Fractal Audio FM9 and Axe-Fx III** that shows the real gear behind the models you're using: the amp, the drive pedal and the cab.
 
-[![AmpLens next to FM9-Edit: watch the demo on YouTube](docs/screenshot.jpg)](https://youtu.be/VZMeSaUd_A0)
+[![AmpLens next to FM9-Edit: see it in action on amplens.shezifi.com](docs/screenshot.jpg)](https://amplens.shezifi.com)
 
-[Watch the demo video](https://youtu.be/VZMeSaUd_A0) (1:44)
+**[amplens.shezifi.com](https://amplens.shezifi.com)**: short clips of AmpLens at work, and the download.
 
 Fractal gives its models made-up names, like *Angle Severe* or *Klone Chiron*. AmpLens reads the model from your unit over USB and shows what it's based on, with a photo: the original amp, channel and mode, the original cab, tubes and controls, the real pedal behind each Drive block, and the cab, speaker and mic behind each DynaCab.
 
@@ -27,6 +27,8 @@ What's new in each version: see the [changelog](CHANGELOG.md).
 Download the latest build from the [Releases](../../releases) page.
 
 Runs on macOS 10.15 (Catalina) or later, and on Windows 10 or 11. Catalina support is new: reports are welcome.
+
+AmpLens tells you when a new version is out: at startup it asks GitHub for the latest release (turn that off, or include betas, in Settings > Other), and Settings > About has a Check for updates button. It never downloads or installs anything by itself.
 
 The builds aren't signed with an Apple or Microsoft developer certificate, so the first launch shows a warning:
 
@@ -113,6 +115,8 @@ The photo button at the top opens the **photo manager**: every amp, drive and ca
 
 **More** on each card opens the details (DynaCab, controls, tonestack), notes and tips from the guides, and links.
 
+**Suggest an improvement:** the speech-bubble button in a card's header asks what it's about (a better photo, a cab or IR for the amp, something wrong, an idea), then opens a short form in your browser with the model and your choice already filled in. *Suggest* under a photo goes straight to a photo suggestion. Send a better photo, the cab or IR you'd pair with an amp, a correction, or an idea. It goes to the developer by email, no account needed, and the good ones go into the next version for everyone.
+
 ### Running next to FM9-Edit
 
 - **macOS:** several apps can use the same USB MIDI device at the same time, so AmpLens and the editor run together.
@@ -164,7 +168,7 @@ On a Mac, `Probe FM9.command` records `listen` to `probe-log.txt`.
 
 Names are matched loosely (case and punctuation don't matter). **Fix or add entries without rebuilding:** in the settings, click *Open data folder* and create `amps.user.json` (or `drives.user.json`, `cabs.user.json`) in the same format. Its entries override or add to the built-in list.
 
-**Contributing:** corrections, new models after firmware updates, and reports from FM3, Axe-Fx III, AM4 and Windows users are all welcome as issues or pull requests.
+**Contributing:** corrections, new models after firmware updates, and reports from FM3, Axe-Fx III, AM4 and Windows users are all welcome, through the Suggest button on a card, or as issues or pull requests.
 
 ## Credits
 

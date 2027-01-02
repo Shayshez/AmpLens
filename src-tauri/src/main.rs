@@ -7,6 +7,7 @@ mod follow;
 mod link;
 mod nam;
 mod photos;
+mod update;
 
 use engine::{AppState, Settings, Shared};
 use std::path::PathBuf;
@@ -90,6 +91,16 @@ fn app_info(app: AppHandle) -> serde_json::Value {
         "os": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
     })
+}
+
+/// Is a newer version out? Asks GitHub for the latest release. Runs off the UI thread.
+#[tauri::command]
+async fn check_update(app: AppHandle, shared: State<'_, Arc<Shared>>) -> Result<update::Update, String> {
+    let current = app.package_info().version.to_string();
+    let betas = shared.settings.lock().unwrap().beta_updates;
+    tauri::async_runtime::spawn_blocking(move || update::check(&current, betas))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Load a DynaCab into the first Cab block (Settings > Unit must allow it).
@@ -353,7 +364,7 @@ fn main() {
             get_user_photo, save_photo_data, save_photo_url, paste_photo, remove_user_photo, restore_user_photo,
             set_no_photo, list_user_photos, get_models, refresh_models, copy_text,
             get_nam_status, add_nam_folder, remove_nam_folder, rescan_nam, get_nam_image,
-            editor_size, calibrate_editor, set_collapsed, load_dynacab, undo_dynacab, app_info
+            editor_size, calibrate_editor, set_collapsed, load_dynacab, undo_dynacab, app_info, check_update
         ])
         .build(tauri::generate_context!())
         .expect("error while running AmpLens")

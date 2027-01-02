@@ -288,6 +288,12 @@ function photoFrame(kind, model, info, variant = "hero") {
   const actions = el("div", "photo-actions");
   actions.append(linkEl("Paste", () => pastePhoto(model)));
   if (userPhotos.get(key)) actions.append(linkEl("Reset", () => resetPhoto(model)));
+  if (model && model !== "<EMPTY>" && !isUnlearned(model)) {
+    const real = kind === "nam" ? namGear(info) : (info && info.based_on) || "";
+    const s = linkEl("Suggest", () => openSuggest({ block: kind, model, real }, "photo"));
+    s.title = "Suggest a better photo for everyone";
+    actions.append(s);
+  }
   frame.append(actions);
   makeDropTarget(frame, model);
   return frame;
@@ -515,10 +521,81 @@ function cardHead(slot, card) {
   } else if (slot.kind === "cab" && slot.mode) {
     head.append(el("span", "flag", slot.mode === "LEGACY" ? "Legacy IR" : "DynaCab"));
   }
+  const sug = suggestParams(slot);
+  if (sug) {
+    const b = el("button", "suggest-btn");
+    b.type = "button";
+    b.title = "Suggest a better photo, a cab, or a fix for this " + (slot.kind === "nam" ? "capture" : slot.kind);
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+    b.onclick = (e) => { e.stopPropagation(); suggestMenu(b, sug); };
+    head.append(b);
+  }
   const chev = el("span", "fold-chev");
   chev.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   head.append(chev);
   card.append(head);
+}
+
+// Suggestions go to a form on shezifi.com (next to the recording pages), with the model already filled in. Nothing is
+// sent from the app itself: the form opens in the browser and the user decides what to send.
+const SUGGEST_URL = "https://amplens.shezifi.com/suggest.html";
+
+function suggestParams(slot) {
+  if (slot.present === false || slot.stale) return null;
+  if (slot.kind === "cab") {
+    const parts = (slot.parts || []).filter((p) => p.model && !isUnlearned(p.model));
+    if (!parts.length) return null;
+    return { block: "cab", model: parts.map((p) => p.model).join(" + "), real: parts.map((p) => (p.info && p.info.based_on) || "").filter(Boolean).join(" + ") };
+  }
+  if (!slot.model || slot.model === "<EMPTY>" || isUnlearned(slot.model)) return null;
+  if (slot.kind === "nam") return { block: "nam", model: slot.model, real: namGear(slot.info) };
+  return { block: slot.kind, model: slot.model, real: (slot.info && slot.info.based_on) || "" };
+}
+
+let appVersion = null;
+// The header button's menu: what the suggestion is about, so the form opens with it chosen.
+const SUGGEST_KINDS = [
+  ["photo", "Better photo"],
+  ["cab", "Cab or IR to pair with this amp", (b) => b === "amp"],
+  ["wrong", "Something here is wrong"],
+  ["idea", "Idea or bug"],
+];
+function closeSuggestMenu() {
+  const m = document.querySelector(".suggest-menu");
+  if (m) m.remove();
+}
+function suggestMenu(btn, sug) {
+  const open = document.querySelector(".suggest-menu");
+  closeSuggestMenu();
+  if (open && open.dataset.for === btn.closest(".card").dataset.slot) return;   // second click closes it
+  const menu = el("div", "suggest-menu");
+  menu.dataset.for = btn.closest(".card").dataset.slot;
+  menu.append(el("div", "suggest-menu-head", "Suggest an improvement"));
+  for (const [kind, label, only] of SUGGEST_KINDS) {
+    if (only && !only(sug.block)) continue;
+    const item = el("button", "suggest-item", label);
+    item.type = "button";
+    item.onclick = (e) => { e.stopPropagation(); closeSuggestMenu(); openSuggest(sug, kind); };
+    menu.append(item);
+  }
+  const head = btn.closest(".card-head");
+  head.append(menu);
+  menu.addEventListener("click", (e) => e.stopPropagation());
+}
+document.addEventListener("click", (e) => { if (!e.target.closest(".suggest-menu, .suggest-btn")) closeSuggestMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSuggestMenu(); });
+
+async function openSuggest(sug, kind) {
+  if (appVersion === null) {
+    try { appVersion = (await invoke("app_info")).version || ""; } catch (_) { appVersion = ""; }
+  }
+  const st = lastState || {};
+  const q = new URLSearchParams({ block: sug.block, model: sug.model });
+  if (kind) q.set("kind", kind);
+  if (sug.real) q.set("real", sug.real);
+  if (st.connected && st.device) q.set("unit", st.device);
+  if (appVersion) q.set("v", appVersion);
+  openUrl(SUGGEST_URL + "?" + q.toString());
 }
 
 // "Type #12": the unit's model list differs from the bundled one (another unit or
@@ -1261,6 +1338,8 @@ async function openSettings() {
   syncWithEditor();
   $("s-log").checked = settings.log;
   $("s-demo").checked = settings.demo;
+  $("s-updates").checked = settings.check_updates !== false;
+  $("s-betas").checked = !!settings.beta_updates;
   $("s-fit").checked = !!settings.match_editor_height;
   $("s-dock").checked = !!settings.dock_to_editor;
   $("s-scale").checked = !!settings.scale_with_editor;
@@ -1402,6 +1481,8 @@ async function saveSettings() {
     auto_hide: $("s-autohide").checked,
     peek_on_preset: $("s-peek").checked,
     minimize_with_editor: $("s-minwith").checked,
+    check_updates: $("s-updates").checked,
+    beta_updates: $("s-betas").checked,
   };
   syncWithEditor();
   await invoke("set_settings", { settings });
@@ -1446,7 +1527,7 @@ async function init() {
   $("s-close").onclick = () => $("settings").classList.add("hidden");
   for (const b of document.querySelectorAll(".s-tab")) b.onclick = () => showSettingsTab(b.dataset.tab);
   $("s-calibrate").onclick = calibrateEditor;
-  for (const id of ["s-poll", "s-chan", "s-fx", "s-write", "s-status", "s-port", "s-top", "s-log", "s-demo", "s-fit", "s-dock", "s-scale", "s-with", "s-autohide", "s-peek", "s-minwith"]) {
+  for (const id of ["s-poll", "s-chan", "s-fx", "s-write", "s-status", "s-port", "s-top", "s-log", "s-demo", "s-fit", "s-dock", "s-scale", "s-with", "s-autohide", "s-peek", "s-minwith", "s-updates", "s-betas"]) {
     $(id).addEventListener("change", saveSettings);
   }
   $("s-folder").onclick = () => invoke("open_data_folder");
@@ -1522,6 +1603,48 @@ async function init() {
   await listen("midi-log", (e) => addLog(e.payload));
   $("log").classList.toggle("hidden", !settings.log);
   onState(await invoke("get_state"));
+  $("about-check").onclick = () => checkUpdate(true);
+  if (settings.check_updates !== false) setTimeout(() => checkUpdate(false), 4000);
+}
+
+// ---------- New version ----------
+// At startup (Settings > Other) and from the About tab. A bar at the top links to the release
+// page; closing it hides that version until the next one, unless you check by hand.
+const SKIP_KEY = "amplens-skip-update";
+async function checkUpdate(manual) {
+  const out = $("about-update");
+  if (manual) { out.textContent = "Checking..."; $("about-check").disabled = true; }
+  try {
+    const u = await invoke("check_update");
+    if (u.newer) {
+      let skipped = "";
+      try { skipped = localStorage.getItem(SKIP_KEY) || ""; } catch (_) {}
+      if (manual || skipped !== u.version) showUpdateBar(u);
+      if (manual) out.textContent = `Version ${u.version}${u.beta ? " (beta)" : ""} is out.`;
+    } else if (manual) {
+      out.textContent = "You have the latest version.";
+    }
+  } catch (err) {
+    if (manual) out.textContent = String(err);
+  } finally {
+    if (manual) $("about-check").disabled = false;
+  }
+}
+
+function showUpdateBar(u) {
+  const bar = $("update-bar");
+  bar.replaceChildren();
+  bar.append(el("span", "update-text", `AmpLens ${u.version}${u.beta ? " (beta)" : ""} is out.`));
+  const dl = el("button", "update-dl", "Download");
+  dl.onclick = () => openUrl(u.url);
+  const x = el("button", "update-x", "\u00d7");
+  x.title = "Hide until the next version";
+  x.onclick = () => {
+    bar.classList.add("hidden");
+    try { localStorage.setItem(SKIP_KEY, u.version); } catch (_) {}
+  };
+  bar.append(dl, x);
+  bar.classList.remove("hidden");
 }
 
 init();

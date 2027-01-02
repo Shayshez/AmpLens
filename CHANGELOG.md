@@ -1,8 +1,10 @@
 # Changelog
 
-## 0.3.2 (1 January 2027)
+## 0.3.2 (2 January 2027)
 
 ### New
+- **Tells you when a new version is out.** At startup AmpLens asks GitHub for the latest release and shows a bar with a Download link when there's a newer one. Close the bar to hide that version. Settings > About has a Check for updates button. In Settings > Other you can turn the startup check off, or ask to hear about beta versions too. Nothing is downloaded or installed without you.
+- **Suggest an improvement:** a speech-bubble button in each card's header opens a short form on amplens.shezifi.com with the model filled in, for a better photo, a cab or IR to pair with an amp, a correction, or an idea. No account needed; nothing is sent until you send the form.
 - **About** (Settings > About): the version, the unit and computer (with a button that copies them for a bug report), quick help, and links to the README, the latest version, what's new and reporting a problem.
 - **Load a DynaCab** (thanks to Priyan Perera; off by default, Settings > Unit > Let AmpLens change the Cab block): a Load button next to the suggested DynaCab puts it in the first Cab block: in cab slot 1, and in slot 2 too when the preset uses it, each slot keeping its own mic. Undo puts back the cabs and mics that were there. A Cab block in Legacy IR mode is switched to DynaCab first, and Undo switches it back to its IRs. Only the preset you're playing changes; nothing is saved. This is the first thing AmpLens can change on the unit; with the setting off it only reads, as before. The message layout comes from the open-source ForgeFX project and matches a capture of FM9-Edit.
 - **Go to a card:** double-click a block button (or click a group's icon) to scroll to that card; a folded card opens, a hidden one is shown.
@@ -27,6 +29,7 @@
 - **Fractal's own models** (FAS amps and drives) show a generic amp head or pedal with the Fractal logo, so their cards keep the same proportions as the others.
 
 ### Fixed
+- **The cab card showed an old IR number under a DynaCab.** After Load switched a Cab block from Legacy IR to DynaCab, each DynaCab still showed the Legacy bank and number it replaced.
 - **Windows: AmpLens sits right against the editor and matches its height.** Windows adds invisible borders around a window; AmpLens now lines up its visible edge, so there's no gap and the bottoms line up.
 - **FM9-Edit showed Legacy IR numbers one lower while AmpLens was open.** AmpLens asked the unit for the IR number, and the unit's answer to that question counts from 0 and then sticks: FM9-Edit's next read showed #194 for #195 (the IR itself never changed). AmpLens no longer asks for IR numbers; it takes them from the editor's own reads and from changes. Found with a MIDI capture by Shay.
 - A drive's controls tooltip said "of the real amp"; it now says "pedal".
